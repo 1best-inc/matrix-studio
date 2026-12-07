@@ -1,0 +1,7 @@
+display_name: "开发助手"
+short_description: "日常开发助手，支持代码搜索、问题排查、编译修复、功能实现"
+default_prompt: "我来帮您解决开发问题。请问您需要做什么？"
+
+# 可选配置
+# icon: 👨‍💻
+# brand_color: "#2196F3"

@@ -1,0 +1,37 @@
+# Remote GraphQL API Client Configuration
+serverUrl: "https://api.myservice.com/graphql"
+timeout: 5000
+
+apis:
+  - name: "listAsset"
+    description: "分页查询项目"
+    timeout: 3000
+    query: |
+      query listAsset($input: AssetInput!) {
+        listAsset(input: $input) {
+          assetCode
+          ownerCode
+          kind
+          name
+          description
+          path
+          lang
+          text
+        }
+      }
+  - name: "pushAsset"
+    description: "提交或更新资产"
+    timeout: 3000
+    query: |
+      mutation pushAsset($input: AssetInput!) {
+        pushAsset(input: $input) {
+          assetCode
+          ownerCode
+          kind
+          name
+          description
+          path
+          lang
+          text
+        }
+      }

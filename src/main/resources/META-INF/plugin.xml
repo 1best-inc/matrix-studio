@@ -1,0 +1,128 @@
+<!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
+<idea-plugin xmlns:xi="http://www.w3.org/2001/XInclude">
+    <id>io.matrix.plugin</id>
+    <name>Matrix</name>
+    <vendor>Matrix</vendor>
+    <resource-bundle>messages.MatrixBundle</resource-bundle>
+    <resource-bundle>messages.TextBundle</resource-bundle>
+    <description><![CDATA[
+                IntelliJ Matrix plugin
+                Accelerate Matrix framework development with project scaffolding, domain modeling, code generation, and AI assistance—all within your IDE.
+                ]]></description>
+
+    <xi:include href="plugin-avdl.xml"/>
+
+    <dependencies>
+        <plugin id="com.intellij.modules.lang" />
+        <plugin id="com.intellij.java" />
+        <plugin id="com.intellij.modules.platform" />
+        <plugin id="org.jetbrains.plugins.yaml" />
+        <plugin id="org.jetbrains.idea.maven" />
+        <plugin id="com.intellij.modules.vcs" />
+        <plugin id="com.intellij.modules.compose" />
+        <!-- Jewel Markdown modules for Compose-based markdown rendering -->
+        <module name="intellij.platform.jewel.markdown.core"/>
+        <module name="intellij.platform.jewel.markdown.ideLafBridgeStyling"/>
+        <module name="intellij.platform.jewel.markdown.extensions.gfmTables"/>
+        <module name="intellij.platform.jewel.markdown.extensions.gfmAlerts"/>
+        <module name="intellij.platform.jewel.markdown.extensions.gfmStrikethrough"/>
+        <module name="intellij.platform.jewel.markdown.extensions.autolink"/>
+    </dependencies>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <applicationService serviceImplementation="io.matrix.ide.plugin.domain.config.ConfigDiscovery" />
+        <applicationService serviceImplementation="io.matrix.ide.plugin.domain.metadata.MtArchetypeService" />
+        <postStartupActivity implementation="io.matrix.ide.plugin.idea.activity.StartActivity" />
+        <vfs.asyncListener implementation="io.matrix.ide.plugin.idea.messaging.handler.MatrixYamlFileHandler" />
+        <moduleBuilder id="mt" builderClass="io.matrix.ide.plugin.idea.newproject.MatrixModuleBuilder" order="first" />
+        <notificationGroup id="io.matrix.idea.notifications" displayType="BALLOON" />
+        <applicationConfigurable parentId="tools"
+                                 instance="ru.dsudomoin.claudecodegui.settings.ClaudeSettingsConfigurable"
+                                 id="ru.dsudomoin.claudecodegui.settings"
+                                 displayName="Matrix Claude GUI"/>
+        <applicationConfigurable parentId="ru.dsudomoin.claudecodegui.settings"
+                                 instance="ru.dsudomoin.claudecodegui.settings.AppearanceConfigurable"
+                                 id="ru.dsudomoin.claudecodegui.settings.appearance"
+                                 displayName="Appearance"/>
+        <projectService serviceImplementation="ru.dsudomoin.claudecodegui.service.ProjectFileIndexService"/>
+    </extensions>
+
+    <projectListeners>
+        <listener class="io.matrix.ide.plugin.idea.activity.MtBuildManagerListener" topic="com.intellij.compiler.server.BuildManagerListener" />
+        <listener class="io.matrix.ide.plugin.idea.messaging.handler.NormalConfigChangeHandler" topic="io.matrix.plugin.domain.config.notifier.NormalConfigChangeListener" />
+        <listener class="io.matrix.ide.plugin.idea.messaging.handler.UserInfoChangeHandler" topic="io.matrix.plugin.domain.config.notifier.UserInfoChangeListener" />
+        <listener class="io.matrix.ide.plugin.idea.messaging.handler.MetadataChangeHandler" topic="io.matrix.plugin.domain.config.notifier.MetadataChangeListener" />
+        <listener class="io.matrix.ide.plugin.idea.messaging.handler.ApiConfigChangeHandler" topic="io.matrix.plugin.domain.config.notifier.ApiConfigChangeListener" />
+    </projectListeners>
+
+    <actions>
+        <group id="EditorPopupGroupParent" popup="false">
+            <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="EditorToggleColumnMode" />
+            <separator />
+            <group id="MatrixEditorPopupMenuGroup" text="Matrix" popup="true" icon="/icons/matrix_16.svg">
+                <separator/>
+                <action id="LoadArchetypeAction" class="io.matrix.ide.plugin.idea.anaction.design.LoadArchetypeAction" text="加载为架构原型" description="加载为架构原型" icon="/icons/archetype_16.svg" />
+                <action id="ExpCodeToModelAction" class="io.matrix.ide.plugin.idea.anaction.codescan.ExpToModelAction" text="扫描代码为模型" description="扫描代码为模型"/>
+                <action id="GenerateByMddAction" class="io.matrix.ide.plugin.idea.anaction.design.GenerateByIdlAction" text="从设计生成代码" description="根据MDL设计生成代码" icon="/icons/matrix_16.svg" />
+                <group id="MatrixMdaGenCodeGroup" text="自助生成代码" popup="true" icon="/icons/fast_code_16.svg" />
+                <group id="MatrixMdaGenMetaGroup" text="自助生成模型" popup="true" icon="/icons/fast_meta_16.svg" />
+            </group>
+        </group>
+        <group id="ProjectViewParent" popup="false">
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="after" relative-to-action="CutCopyPasteGroup" />
+            <separator />
+            <group id="MatrixProjectViewPopupMenuGroup" text="Matrix" popup="true" icon="/icons/matrix_16.svg">
+                <group id="TagFolderGroup" class="io.matrix.ide.plugin.idea.anaction.MatrixDirectoryActionGroup" text="标记当前目录下类为Matrix模型" popup="true">
+                    <action id="TagDomainObjectGroupAction" class="io.matrix.ide.plugin.idea.anaction.annotation.group.TagDomainObjectGroupAction" text="领域对象" description="快速添加领域对象注解" />
+                    <action id="TagValueObjectGroupAction" class="io.matrix.ide.plugin.idea.anaction.annotation.group.TagValueObjectGroupAction" text="值对象" description="快速添加值对象注解" />
+                    <action id="TagDomainEventGroupAction" class="io.matrix.ide.plugin.idea.anaction.annotation.group.TagDomainEventGroupAction" text="领域事件" description="快速添加领域事件注解" />
+                    <action id="TagDomainServiceGroupAction" class="io.matrix.ide.plugin.idea.anaction.annotation.group.TagDomainServiceGroupAction" text="领域服务" description="快速添加领域服务注解" />
+                    <separator />
+                    <action id="TagApplicationServiceGroupAction" class="io.matrix.ide.plugin.idea.anaction.annotation.group.TagApplicationServiceGroupAction" text="应用服务" description="快速添加应用服务注解" />
+                    <action id="TagBizCapacityServiceGroupAction" class="io.matrix.ide.plugin.idea.anaction.annotation.group.TagBizCapacityServiceGroupAction" text="商业能力" description="快速添加商业能力注解" />
+                    <separator />
+                    <action id="TagCommandObjectGroupAction" class="io.matrix.ide.plugin.idea.anaction.annotation.group.TagCommandObjectGroupAction" text="命令对象" description="快速添加命令对象注解" />
+                    <action id="TagQueryObjectGroupAction" class="io.matrix.ide.plugin.idea.anaction.annotation.group.TagQueryObjectGroupAction" text="查询对象" description="快速添加查询对象注解" />
+                    <action id="TagZsmpModelGroupAction" class="io.matrix.ide.plugin.idea.anaction.annotation.group.TagZsmpModelGroupAction" text="网关对象" description="快速添网关对象注解" />
+                </group>
+                <group id="TagClassGroup" class="io.matrix.ide.plugin.idea.anaction.MatrixAnnoActionGroup" text="标记当前类为Matrix模型" popup="true">
+                    <add-to-group group-id="MatrixEditorPopupMenuGroup" anchor="first" />
+                    <action id="TagDomainObjectAction" class="io.matrix.ide.plugin.idea.anaction.annotation.TagDomainObjectAction" text="领域对象" description="快速添加领域对象注解" />
+                    <action id="TagValueObjectAction" class="io.matrix.ide.plugin.idea.anaction.annotation.TagValueObjectAction" text="值对象" description="快速添加值对象注解" />
+                    <action id="TagDomainEventAction" class="io.matrix.ide.plugin.idea.anaction.annotation.TagDomainEventAction" text="领域事件" description="快速添加领域事件注解" />
+                    <action id="TagDomainServiceAction" class="io.matrix.ide.plugin.idea.anaction.annotation.TagDomainServiceAction" text="领域服务" description="快速添加领域服务注解" />
+                    <separator />
+                    <action id="TagApplicationServiceAction" class="io.matrix.ide.plugin.idea.anaction.annotation.TagApplicationServiceAction" text="应用服务" description="快速添加应用服务注解" />
+                    <action id="TagBizCapacityServiceAction" class="io.matrix.ide.plugin.idea.anaction.annotation.TagBizCapacityServiceAction" text="商业能力" description="快速添加商业能力注解" />
+                    <separator />
+                    <action id="TagCommandObjectAction" class="io.matrix.ide.plugin.idea.anaction.annotation.TagCommandObjectAction" text="命令对象" description="快速添加命令对象注解" />
+                    <action id="TagQueryObjectAction" class="io.matrix.ide.plugin.idea.anaction.annotation.TagQueryObjectAction" text="查询对象" description="快速添加查询对象注解" />
+                    <action id="TagZsmpModelAction" class="io.matrix.ide.plugin.idea.anaction.annotation.TagZsmpModelAction" text="网关对象" description="快速添网关对象注解" />
+                </group>
+                <action id="CleanAnnotationAction" class="io.matrix.ide.plugin.idea.anaction.annotation.CleanAnnotationAction" text="清除当前类Matrix模型标记" description="清除当前类Matrix模型标记">
+                    <add-to-group group-id="MatrixEditorPopupMenuGroup" anchor="first" />
+                </action>
+                <action id="CleanAnnotationGroupAction" class="io.matrix.ide.plugin.idea.anaction.annotation.group.CleanAnnotationGroupAction" text="清除当前目录下Matrix模型标记" description="清除当前目录下Matrix模型标记" />
+                <reference ref="ExpCodeToModelAction" />
+                <reference ref="GenerateByMddAction" />
+            </group>
+        </group>
+        <action id="newMatrixClass" class="io.matrix.ide.plugin.idea.anaction.create.NewMatrixClassAction" text="Matrix Class">
+            <add-to-group group-id="NewGroup1" anchor="last"/>
+        </action>
+        <action id="SubmitLocalAction" class="io.matrix.ide.plugin.idea.anaction.metadata.SubmitLocalAction" text="提交扫描结果到云端" description="提交扫描结果到云端" icon="/icons/upload_16.svg"/>
+        <action id="ScanConfigYamlAction" class="io.matrix.ide.plugin.idea.anaction.config.ScanConfigYamlAction" text="扫描项目配置文件" description="扫描项目配置文件" icon="/icons/config_scan_16.svg"/>
+        <action id="ExpAllCodeAction" class="io.matrix.ide.plugin.idea.anaction.codescan.ExpAllCodeAction" text="扫描代码为模型" description="扫描代码为模型" icon="/icons/code_scan_16.svg"/>
+        <action id="PullModelAction" class="io.matrix.ide.plugin.idea.anaction.metadata.PullModelAction" text="下载云端模型" description="同步云端模型" icon="/icons/download_16.svg"/>
+        <action id="GenerateCodeAction" class="io.matrix.ide.plugin.idea.anaction.metadata.GenerateCodeAction" text="生成云端模型代码" description="根据云端模型生成代码" icon="/icons/code_gen_16.svg"/>
+        <action id="RefreshModelAction" class="io.matrix.ide.plugin.idea.anaction.metadata.RefreshModelAction" text="刷新缓存模型" description="刷新当前场景模型" icon="/icons/refresh_16.svg"/>
+        <action id="Matrix.SendSelection"
+                class="ru.dsudomoin.claudecodegui.action.SendSelectionAction"
+                text="添加到对话"
+                description="Send selected code or file context to Claude Code chat"
+                icon="AllIcons.Actions.Attach">
+            <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt K"/>
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>

@@ -1,0 +1,57 @@
+@namespace("com.example.order.service")
+@ApplicationService({"domain":"Order"})
+protocol OrderAppService {
+  import idl "Order.avdl";
+
+  // Query定义
+  @Query({"domain":"Order"})
+  record ListOrderQry {
+    string customerId;
+    OrderStatus status;
+    int pageSize;
+    int pageNumber;
+  }
+
+  @Query({"domain":"Order"})
+  record GetOrderStatsQry {
+    string customerId;
+    long startDate;
+    long endDate;
+  }
+
+  // Event定义
+  @DomainEvent({"domain":"Order"})
+  record OrderCreatedEvt {
+    string customerId;
+    string orderId;
+    string totalAmount;
+    long createdAt;
+  }
+
+  @DomainEvent({"domain":"Order"})
+  record OrderCancelledEvt {
+    string orderId;
+    string reason;
+    long cancelledAt;
+  }
+
+  @DomainEvent({"domain":"Order"})
+  record OrderCompletedEvt {
+    string orderId;
+    long completedAt;
+  }
+
+  // 应用服务方法
+  @QueryHandler({"desc":"处理订单列表查询"})
+  array<Order> listOrder(ListOrderQry query);
+
+  @QueryHandler({"desc":"处理订单统计查询"})
+  OrderStats getOrderStats(GetOrderStatsQry query);
+
+  // 事件处理
+  @EventHandler({"desc":"处理订单创建事件"})
+  void handle(OrderCreatedEvt event);
+
+  @EventHandler({"desc":"处理订单取消事件"})
+  void handle(OrderCancelledEvt event);
+}

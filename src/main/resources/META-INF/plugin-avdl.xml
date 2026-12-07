@@ -1,0 +1,51 @@
+<idea-plugin>
+    <resource-bundle>messages.TextBundle</resource-bundle>
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- File type & Language -->
+        <fileType name="AvroIDL" fieldName="INSTANCE" language="AvroIDL" extensions="avdl"
+                  implementationClass="io.matrix.ide.plugin.idl.AvroIdlFileType"/>
+        <lang.parserDefinition language="AvroIDL"
+                               implementationClass="io.matrix.ide.plugin.idl.syntax.AvroIdlParserDefinition"/>
+        <annotator language="AvroIDL" implementationClass="io.matrix.ide.plugin.idl.language.AvroIdlAnnotator"/>
+        <lang.namesValidator language="AvroIDL"
+                             implementationClass="io.matrix.ide.plugin.idl.language.AvroIdlNamesValidator"/>
+        <lang.elementManipulator forClass="io.matrix.ide.plugin.idl.psi.AvroIdlJsonStringLiteral"
+                                 implementationClass="io.matrix.ide.plugin.idl.psi.AvroIdlJsonStringLiteralManipulator"/>
+        <!-- Syntax highlighting & color definitions -->
+        <lang.syntaxHighlighter language="AvroIDL"
+                                implementationClass="io.matrix.ide.plugin.idl.editor.AvroIdlSyntaxHighlighter"/>
+        <!-- Code completion (additional to type references) -->
+        <completion.contributor language="AvroIDL"
+                                implementationClass="io.matrix.ide.plugin.idl.language.AvroIdlCompletionContributor"/>
+        <!-- References, navigation & editor actions -->
+        <lang.findUsagesProvider language="AvroIDL"
+                                 implementationClass="io.matrix.ide.plugin.idl.language.AvroIdlFindUsagesProvider"/>
+        <gotoSymbolContributor implementation="io.matrix.ide.plugin.idl.language.AvroIdlChooseByNameContributor"/>
+        <lang.refactoringSupport language="AvroIDL"
+                                 implementationClass="io.matrix.ide.plugin.idl.language.AvroIdlRefactoringSupportProvider"/>
+        <lang.commenter language="AvroIDL" implementationClass="io.matrix.ide.plugin.idl.editor.AvroIdlCommenter"/>
+        <quoteHandler fileType="AvroIDL" className="io.matrix.ide.plugin.idl.editor.AvroIdlTokenSetQuoteHandler"/>
+        <!-- Angle brackets must be handled specially, as generic handling interferes with some languages (XML, Java) -->
+        <lang.braceMatcher language="AvroIDL"
+                           implementationClass="io.matrix.ide.plugin.idl.editor.AvroIdlPairedBraceMatcher"/>
+        <typedHandler implementation="io.matrix.ide.plugin.idl.editor.AvroIdlAngleBracketTypedHandler"/>
+        <backspaceHandlerDelegate implementation="io.matrix.ide.plugin.idl.editor.AvroIdlAngleBracketBackspaceHandler"/>
+        <declarationRangeHandler key="io.matrix.ide.plugin.idl.psi.AvroIdlNameIdentifierOwner"
+                                 implementationClass="io.matrix.ide.plugin.idl.editor.AvroIdlDeclarationRangeHandler"/>
+        <lang.documentationProvider language="AvroIDL"
+                                    implementationClass="io.matrix.ide.plugin.idl.editor.AvroIdlDocumentationProvider"/>
+        <!-- Structure view (also in project view and navigation bar) -->
+        <lang.psiStructureViewFactory language="AvroIDL"
+                                      implementationClass="io.matrix.ide.plugin.idl.editor.AvroIdlStructureViewFactory"/>
+        <treeStructureProvider implementation="io.matrix.ide.plugin.idl.editor.AvroIdlTreeStructureProvider"/>
+        <navbar implementation="io.matrix.ide.plugin.idl.editor.AvroIdlStructureAwareNavbar"/>
+        <!-- Formatting & code style -->
+        <lang.foldingBuilder language="AvroIDL"
+                             implementationClass="io.matrix.ide.plugin.idl.editor.AvroIdlFoldingBuilder"/>
+        <lang.formatter language="AvroIDL"
+                        implementationClass="io.matrix.ide.plugin.idl.editor.AvroIdlFormattingModelBuilder"/>
+        <codeStyleSettingsProvider implementation="io.matrix.ide.plugin.idl.editor.AvroIdlCodeStyleSettingsProvider"/>
+        <langCodeStyleSettingsProvider
+                implementation="io.matrix.ide.plugin.idl.editor.AvroIdlLanguageCodeStyleSettingsProvider"/>
+    </extensions>
+</idea-plugin>

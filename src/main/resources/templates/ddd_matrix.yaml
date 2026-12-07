@@ -1,0 +1,1203 @@
+name: MatrixArchetype
+description: Matrix Framework
+projectInit:
+  action: genSuiteCodeByAvroIdl
+  buildTool: MAVEN
+  artifact:
+    groupId: "matrix.ddd"
+    artifactId: "sample-parent-archetype"
+    version: "1.0.0-SNAPSHOT"
+attrs:
+  api_type: "file"
+
+idlFormat:
+  group: "domain"
+  files:
+    - DOMAIN_OBJECT,DOMAIN_SERVICE(COMMAND,DOMAIN_EVENT),APPLICATION_SERVICE(QUERY),DOMAIN_EVENT_CONSUMER,JOB_PROCESSOR
+    - GATEWAY_CLIENT,GATEWAY_REPOSITORY,DATABASE_ENTITY,DATABASE_MAPPER,ENTITY_MANAGER,GATEWAY_REPO_IMPL,GATEWAY_CLIENT_IMPL
+
+actions:
+  - name: genDomainObjectSuite
+    description: 生成领域对象套件
+    templateRef: GEN_AGGREGATE_SUITE
+    actionType: GENERATE_CODE
+    target: JAVA_DOMAIN_OBJECT
+    collectors: []
+
+  - name: genSuiteCodeByAvroIdl
+    description: 设计生成领域套件
+    templateRef: GEN_AGGREGATE_SUITE_BY_IDL
+    actionType: GENERATE_CODE
+    target: IDL_DOMAIN_OBJECT
+    collectors:
+      - "bizType:select:设计类型::DomainOnly,DomainAndService,All"
+      - "basePackage:string:包根:聚合根包(=${basePackage}.domain):"
+
+  - name: genBizMethodSuite
+    description: 生成业务方法套件
+    templateRef: GEN_BIZ_METHOD_SUITE
+    actionType: GENERATE_CODE
+    target: JAVA_DTO
+    collectors:
+      - "basePackage:string:包根:聚合根包(=${basePackage}.domain):"
+      - "methodRoot:string:方法词根:方法名(=词根+Domain):"
+      - "bizType:select:业务类型::Command,FindQry,ListQry,PageQry"
+      - "genAppMethod:boolean:生成业务服务方法:业务类型为命令时生成业务服务方法:false"
+      - "genManagerMethod:boolean:生成业务管理方法:业务类型为查询时生成业务管理方法:false"
+
+  - name: genDomainServiceMethod
+    description: 生成领域服务方法
+    templateRef: GEN_DOMAIN_SERVICE_METHOD
+    actionType: GENERATE_CODE
+    target: JAVA_DTO
+    collectors:
+      - "basePackage:string:包根:聚合根包(=${basePackage}.domain):"
+      - "methodRoot:string:方法词根:方法名(=词根+Domain):"
+      - "genAppMethod:boolean:生成业务服务方法:业务类型为命令时生成业务服务方法:false"
+
+  - name: genDomainObjectMdl
+    description: 生成领域对象MDL
+    templateRef: GEN_DOMAIN_OBJECT_MDL
+    actionType: GENERATE_META
+    target: IDL_DOMAIN_OBJECT
+    collectors: []
+
+schemas:
+  - namespace: "io.matrix.kernel.entity"
+    name: Pagination
+    description: 分页数据
+
+  - namespace: "io.matrix.kernel.entity"
+    name: HasTransactor
+    description: 操作人
+
+  - namespace: "java.lang"
+    name: Object
+    description: 缺省类型
+
+layers:
+  - name: AdapterBff
+    module: "%s-adapter-bff"
+    description: BFF适配器层
+    fileTypes: ["GRAPHQL_SCHEMA"]
+
+  - name: AdapterBg
+    module: "%s-adapter-bg"
+    description: 后台适配器层
+    fileTypes: ["JOB_PROCESSOR", "DOMAIN_EVENT_CONSUMER"]
+
+  - name: Api
+    module: "%s-api"
+    description: API层
+    fileTypes: []
+
+  - name: Client
+    module: "%s-client"
+    description: 客户端层
+    fileTypes: ["COMMAND", "QUERY", "DOMAIN_EVENT", "ENUM_OBJECT", "VALUE_OBJECT"]
+
+  - name: Domain
+    module: "%s-domain"
+    description: 领域层
+    fileTypes: ["DOMAIN_OBJECT", "DOMAIN_SERVICE", "GATEWAY_CLIENT", "GATEWAY_REPOSITORY"]
+
+  - name: Application
+    module: "%s-application"
+    description: 应用层
+    fileTypes: ["APPLICATION_SERVICE"]
+
+  - name: Infrastructure
+    module: "%s-infrastructure"
+    description: 基础设施层
+    fileTypes: ["DATABASE_ENTITY", "DATABASE_MAPPER", "GATEWAY_CLIENT_IMPL", "GATEWAY_REPO_IMPL", "ENTITY_MANAGER", "ENTITY_MODEL", "RPC_WRAPPER"]
+
+fileTypes:
+  - type: DOMAIN_OBJECT
+    description: 领域对象
+    templateRef: DOMAIN_OBJECT
+    pkgTemplate: "%s.domain"
+
+  - type: DOMAIN_SERVICE
+    description: 领域服务
+    templateRef: DOMAIN_SERVICE
+    pkgTemplate: "%s.service"
+
+  - type: JOB_PROCESSOR
+    description: 定时任务处理器
+    templateRef: JOB_PROCESSOR
+    pkgTemplate: "%s.zss"
+
+  - type: DOMAIN_EVENT_CONSUMER
+    description: 领域事件消费者
+    templateRef: DOMAIN_EVENT_CONSUMER
+    pkgTemplate: "%s.consumer"
+
+  - type: ENUM_OBJECT
+    description: 枚举对象
+    templateRef: ENUM
+    pkgTemplate: "%s.constant"
+
+  - type: COMMAND
+    description: 命令对象
+    templateRef: COMMAND
+    pkgTemplate: "%s.command"
+
+  - type: QUERY
+    description: 查询对象
+    templateRef: QUERY
+    pkgTemplate: "%s.query"
+
+  - type: DOMAIN_EVENT
+    description: 领域事件
+    templateRef: DOMAIN_EVENT
+    pkgTemplate: "%s.event"
+
+  - type: VALUE_OBJECT
+    description: 值对象
+    templateRef: VALUE_OBJECT
+    pkgTemplate: "%s.domain"
+
+  - type: GATEWAY_CLIENT
+    description: 网关客户端接口
+    templateRef: GATEWAY_CLIENT
+    pkgTemplate: "%s.gateway.client"
+
+  - type: GATEWAY_REPOSITORY
+    description: 仓储接口
+    templateRef: GATEWAY_REPOSITORY
+    pkgTemplate: "%s.gateway.repository"
+
+  - type: APPLICATION_SERVICE
+    description: 应用服务
+    templateRef: APPLICATION_SERVICE
+    pkgTemplate: "%s.service"
+
+  - type: DATABASE_ENTITY
+    description: 数据库实体
+    templateRef: DATABASE_ENTITY
+    pkgTemplate: "%s.database.entity"
+
+  - type: DATABASE_MAPPER
+    description: 数据库映射器
+    templateRef: DATABASE_MAPPER
+    pkgTemplate: "%s.database.mapper"
+
+  - type: GATEWAY_CLIENT_IMPL
+    description: 网关客户端实现
+    templateRef: GATEWAY_CLIENT_IMPL
+    pkgTemplate: "%s.gatewayimpl.client"
+
+  - type: GATEWAY_REPO_IMPL
+    description: 仓储实现
+    templateRef: GATEWAY_REPO_IMPL
+    pkgTemplate: "%s.gatewayimpl.repository"
+
+  - type: ENTITY_MANAGER
+    description: 实体管理器
+    templateRef: ENTITY_MANAGER
+    pkgTemplate: "%s.manager"
+
+  - type: ENTITY_MODEL
+    description: 实体模型
+    templateRef: ENTITY_MODEL
+    pkgTemplate: "%s.model"
+
+  - type: CONVERTOR
+    description: 类型转换器
+    templateRef: CONVERTOR
+    pkgTemplate: "%s.convertor"
+
+  - type: GRAPHQL_SCHEMA
+    description: GraphQL Schema
+    templateRef: GRAPHQL_SCHEMA
+    pkgTemplate: "graphql"
+    language: "graphql"
+
+templates:
+  - name: GEN_DOMAIN_SERVICE_METHOD
+    description: 生成领域服务方法模版
+    content: |
+      #set($ClassPrefix = $StrExt.upperFirstChar($methodRoot))
+      #set($MethodPrefix = $StrExt.lowerFirstChar($methodRoot))
+      #set($aggregate = $meta)
+      #set($MethodName = "${MethodPrefix}${aggregate.domainCode}")
+      
+      #set($RetType = ${aggregate.domainCode})
+      #set($CmdName = "${ClassPrefix}${aggregate.domainCode}Cmd")
+      
+      // 基础Command处理和领域方法
+      @namespace("${basePackage}.service")
+      @DomainService({"domain": "${aggregate.domainCode}"})
+      protocol ${aggregate.domainCode}DomainService {
+          @namespace("${basePackage}.command")
+          @Command({"domain": "${aggregate.domainCode}"})
+          record $CmdName {
+          }
+      
+          @CommandHandler({"template": "DOMAIN_SERVICE_Command"})
+          $RetType $MethodName($CmdName cmd);
+      }
+      
+      ---
+      // 转换器 - 基于实际字段动态生成转换方法
+      @namespace("${basePackage}.convertor")
+      @CompileUnit({"domain": "${aggregate.domainCode}", "type": "CONVERTOR", "layer": "Domain"})
+      protocol ${aggregate.domainCode}DomainConvertor {
+          ${aggregate.domainCode} toDomain($CmdName cmd);
+      }
+      
+      ---
+      #if($genAppMethod)
+      // 应用服务
+      @namespace("${basePackage}.service")
+      @ApplicationService({"domain": "${aggregate.domainCode}"})
+      protocol ${aggregate.domainCode}AppService {
+      
+          @CommandHandler({"desc": "处理${aggregate.domainCode}"})
+          $RetType $MethodName($CmdName cmd);
+      }
+      
+      ---
+      #end
+
+  - name: GEN_BIZ_METHOD_SUITE
+    description: 生成业务方法套件模版
+    content: |
+      #set($ClassPrefix = $StrExt.upperFirstChar($methodRoot))
+      #set($MethodPrefix = $StrExt.lowerFirstChar($methodRoot))
+      #set($isQuery = true)
+      #set($aggregate = $meta)
+      #set($MethodName = "${MethodPrefix}${aggregate.domainCode}")
+      
+      #set($RetType = ${aggregate.domainCode})
+      #if($bizType == "Command")
+        #set($isQuery = false)
+        #set($CmdName = "${ClassPrefix}${aggregate.domainCode}Cmd")
+      #elseif($bizType == "ListQry")
+        #set($RetType = "array<${aggregate.domainCode}>")
+      #elseif($bizType == "PageQry")
+        #set($RetType = "Pagination")
+      #end
+      
+      #if($isQuery)
+      #set($QryName = "${ClassPrefix}${aggregate.domainCode}Qry")
+      
+      // 应用服务
+      @namespace("${basePackage}.service")
+      @ApplicationService({"domain": "${aggregate.domainCode}"})
+      protocol ${aggregate.domainCode}AppService {
+      
+        @namespace("${basePackage}.query")
+        @Query({"domain": "${aggregate.domainCode}", "desc": "查询${aggregate.domainCode}"})
+        record $QryName {
+        }
+      
+        @QueryHandler({"domain": "${aggregate.domainCode}"})
+        $RetType $MethodName($QryName qry);
+      }
+      
+      ---
+      #if($genManagerMethod)
+      // 实体管理器（表访问管理器）
+      @namespace("${basePackage}.manager")
+      @CompileUnit({"domain": "${aggregate.domainCode}", "type": "ENTITY_MANAGER"})
+      protocol ${entity.name}Manager {
+      
+        @DomainMethod({"template": "MANAGER_ENTITY_FindQry"})
+        $RetType $MethodName($QryName qry);
+      }
+      
+      ---
+      #end
+      #else
+      // 基础Command处理和领域方法
+      @namespace("${basePackage}.service")
+      @DomainService({"domain": "${aggregate.domainCode}"})
+      protocol ${aggregate.domainCode}DomainService {
+          @namespace("${basePackage}.command")
+          @Command({"domain": "${aggregate.domainCode}"})
+          record $CmdName {
+          }
+      
+          @CommandHandler({"template": "DOMAIN_SERVICE_Command"})
+          $RetType $MethodName($CmdName cmd);
+      }
+      
+      ---
+      // 转换器 - 基于实际字段动态生成转换方法
+      @namespace("${basePackage}.convertor")
+      @CompileUnit({"domain": "${aggregate.domainCode}", "type": "CONVERTOR", "layer": "Domain"})
+      protocol ${aggregate.domainCode}DomainConvertor {
+          ${aggregate.domainCode} toDomain($CmdName cmd);
+      }
+      
+      ---
+      #if($genAppMethod)
+      // 应用服务
+      @namespace("${basePackage}.service")
+      @ApplicationService({"domain": "${aggregate.domainCode}"})
+      protocol ${aggregate.domainCode}AppService {
+      
+          @CommandHandler({"desc": "处理${aggregate.domainCode}"})
+          $RetType $MethodName($CmdName cmd);
+      }
+      
+      ---
+      #end
+      #end
+
+  - name: GEN_AGGREGATE_SUITE
+    description: 生成聚合根套件模版
+    content: |
+      // 用领域对象父包设置为basePackage
+      #set($BasePackage = $StrExt.guessPackage(${meta.namespace}))
+      $ContextUtil.put("basePackage", $BasePackage)
+      // 网关仓储接口 - 基于聚合根动态生成
+      @namespace("${BasePackage}.gateway.repository")
+      @CompileUnit({"domain": "${meta.domainCode}", "type": "GATEWAY_REPOSITORY"})
+      protocol ${meta.domainCode}Repository {
+        // 基础CRUD操作
+        boolean insert(${meta.domainCode} ${meta.domainCode.toLowerCase()}, HasTransactor hasTransactor);
+        boolean update(${meta.domainCode} ${meta.domainCode.toLowerCase()}, HasTransactor hasTransactor);
+        ${meta.domainCode} findBy(string ${meta.domainCode.toLowerCase()}Code);
+        boolean deleteBy(string ${meta.domainCode.toLowerCase()}Code, HasTransactor hasTransactor);
+      }
+
+      ---
+      // 转换器 - 基于实际字段动态生成转换方法
+      @namespace("${BasePackage}.convertor")
+      @CompileUnit({"domain": "${meta.domainCode}", "type": "CONVERTOR", "layer": "Domain"})
+      protocol ${meta.domainCode}DomainConvertor {
+
+      }
+      
+      ---
+      // 领域服务 - 基于领域方法动态生成
+      @namespace("${BasePackage}.service")
+      @DomainService({"domain": "${meta.domainCode}"})
+      protocol ${meta.domainCode}DomainService {
+      
+        @namespace("${BasePackage}.command")
+        @Command({"desc": "创建${meta.domainCode}"})
+        record Create${meta.domainCode}Cmd {
+          #foreach($field in $meta.fields)
+            ${field.avroType} ${field.name};
+          #end
+        }
+      
+        @namespace("${BasePackage}.command")
+        @Command({"desc": "更新${meta.domainCode}"})
+        record Update${meta.domainCode}Cmd {
+          #foreach($field in $meta.fields)
+            ${field.avroType} ${field.name};
+          #end
+        }
+      
+        @namespace("${BasePackage}.command")
+        @Command({"desc": "删除${meta.domainCode}"})
+        record Delete${meta.domainCode}Cmd {
+          string ${meta.domainCode.toLowerCase()}Code;
+        }
+      
+        // 基础领域方法
+        @CommandHandler({"desc": "创建${meta.domainCode}", "template": "PLAN_TASK_MARKER", "steps": ["参数校验", "数据转换", "业务处理", "数据持久化"]})
+        ${meta.domainCode} create${meta.domainCode}(Create${meta.domainCode}Cmd cmd);
+        @CommandHandler({"desc": "更新${meta.domainCode}", "template": "PLAN_TASK_MARKER", "steps": ["参数校验", "数据转换", "业务处理", "数据持久化"]})
+        ${meta.domainCode} update${meta.domainCode}(Update${meta.domainCode}Cmd cmd);
+        @CommandHandler({"desc": "删除${meta.domainCode}", "template": "PLAN_TASK_MARKER", "steps": ["参数校验", "业务处理", "数据持久化"]})
+        boolean delete${meta.domainCode}(Delete${meta.domainCode}Cmd cmd);
+      }
+      
+      ---
+      // 数据库实体 - 基于聚合根字段动态生成
+      @namespace("${BasePackage}.database.entity")
+      protocol ${meta.domainCode}DatabaseEntity {
+      
+        // 数据库实体定义
+        @CompileUnit({"domain": "${meta.domainCode}", "type": "DATABASE_ENTITY"})
+        record ${meta.domainCode}Entity {
+          #foreach($field in $meta.getFields())
+          ${field.getAvroType()} ${field.name};
+          #end
+        }
+      }
+      
+      ---
+      // 数据库映射器 - 基于实体字段动态生成查询方法
+      @namespace("${BasePackage}.database.mapper")
+      @CompileUnit({"domain": "${meta.domainCode}", "type": "DATABASE_MAPPER"})
+      protocol ${meta.domainCode}Mapper {
+      }
+      
+      ---
+      // 转换器 - 基于实际字段动态生成转换方法
+      @namespace("${BasePackage}.convertor")
+      @CompileUnit({"domain": "${meta.domainCode}", "type": "CONVERTOR", "layer": "Infrastructure"})
+      protocol ${meta.domainCode}InfraConvertor {
+
+      }
+      
+      ---
+      // 实体管理器 - 基于聚合根提供高级数据访问
+      @namespace("${BasePackage}.manager")
+      @CompileUnit({"domain": "${meta.domainCode}", "type": "ENTITY_MANAGER"})
+      protocol ${meta.domainCode}Manager {
+      
+      }
+      
+      ---
+      // 网关仓储实现
+      @namespace("${BasePackage}.gatewayimpl.repository")
+      @CompileUnit({"domain": "${meta.domainCode}", "type": "GATEWAY_REPO_IMPL"})
+      protocol ${meta.domainCode}InfraRepository {
+        // 基础CRUD操作
+        boolean insert(${meta.domainCode} ${meta.domainCode.toLowerCase()}, HasTransactor hasTransactor);
+        boolean update(${meta.domainCode} ${meta.domainCode.toLowerCase()}, HasTransactor hasTransactor);
+        ${meta.domainCode} findBy(string ${meta.domainCode.toLowerCase()}Code);
+        boolean deleteBy(string ${meta.domainCode.toLowerCase()}Code, HasTransactor hasTransactor);
+      }
+      
+      ---
+      // 转换器 - 基于实际字段动态生成转换方法
+      @namespace("${BasePackage}.convertor")
+      @CompileUnit({"domain": "${meta.domainCode}", "type": "CONVERTOR", "layer": "Application"})
+      protocol ${meta.domainCode}AppConvertor {
+
+      }
+      
+      ---
+      // 应用服务 - 基于命令和查询动态生成
+      @namespace("${BasePackage}.service")
+      @ApplicationService({"domain": "${meta.domainCode}"})
+      protocol ${meta.domainCode}AppService {
+      
+        @namespace("${BasePackage}.query")
+        @Query({"desc": "查询${meta.domainCode}"})
+        record Page${meta.domainCode}Qry {
+        }
+      
+        // Graphql Schema 定义
+        @namespace("graphql")
+        @CompileUnit({"domain": "${aggregate.domainCode}", "type": "GRAPHQL_SCHEMA"})
+        record ${aggregate.domainCode}Gql {
+        }
+      
+        @QueryHandler({"desc": "分页查询${meta.domainCode}"})
+        Pagination page${meta.domainCode}(Page${meta.domainCode}Qry qry);
+      }
+
+  - name: GEN_AGGREGATE_SUITE_BY_IDL
+    description: 根据设计生成套件模版
+    content: |
+      $ContextUtil.put("basePackage", ${basePackage})
+      ## 根据bizType判断生成策略      
+      ## 设置生成标志
+      #set($generateService = true)
+      #set($aggregate = $FindUtil.findAggregateRoot())
+      #set($allEntity = $FindUtil.findAllEntity())
+      
+      #if(${bizType} == "DomainAndService")
+        #set($generateService = false)
+      #end
+      
+      ## DomainOnly生成全部代码（默认行为）  
+      // 网关仓储接口 - 基于聚合根动态生成
+      @namespace("${basePackage}.gateway.repository")
+      @CompileUnit({"domain": "${aggregate.domainCode}", "type": "GATEWAY_REPOSITORY"})
+      protocol ${aggregate.domainCode}Repository {
+        // 基础CRUD操作
+        boolean insert(${aggregate.domainCode} ${aggregate.domainCode.toLowerCase()}, HasTransactor hasTransactor);
+        boolean update(${aggregate.domainCode} ${aggregate.domainCode.toLowerCase()}, HasTransactor hasTransactor);
+        ${aggregate.domainCode} findBy(string ${aggregate.domainCode.toLowerCase()}Code);
+        boolean deleteBy(string ${aggregate.domainCode.toLowerCase()}Code, HasTransactor hasTransactor);
+      }
+      
+      ---
+      // 网关仓储实现
+      @namespace("${basePackage}.gatewayimpl.repository")
+      @CompileUnit({"domain": "${aggregate.domainCode}", "type": "GATEWAY_REPO_IMPL"})
+      protocol ${aggregate.domainCode}InfraRepository {
+        // 基础CRUD操作
+        boolean insert(${aggregate.domainCode} ${aggregate.domainCode.toLowerCase()}, HasTransactor hasTransactor);
+        boolean update(${aggregate.domainCode} ${aggregate.domainCode.toLowerCase()}, HasTransactor hasTransactor);
+        ${aggregate.domainCode} findBy(string ${aggregate.domainCode.toLowerCase()}Code);
+        boolean deleteBy(string ${aggregate.domainCode.toLowerCase()}Code, HasTransactor hasTransactor);
+      }
+      
+      ---
+      // 转换器 - 基于实际字段动态生成转换方法
+      @namespace("${basePackage}.convertor")
+      @CompileUnit({"domain": "${aggregate.domainCode}", "type": "CONVERTOR", "layer": "Domain"})
+      protocol ${aggregate.domainCode}DomainConvertor {
+      
+      }
+      
+      ---
+      // 转换器 - 基于实际字段动态生成转换方法
+      @namespace("${basePackage}.convertor")
+      @CompileUnit({"domain": "${aggregate.domainCode}", "type": "CONVERTOR", "layer": "Application"})
+      protocol ${aggregate.domainCode}AppConvertor {
+      
+      }
+      
+      #if($generateService)
+      ---
+      // 领域服务 - 包含基础Command处理和领域方法
+      @namespace("${basePackage}.service")
+      @DomainService({"domain": "${aggregate.domainCode}"})
+      protocol ${aggregate.domainCode}DomainService {
+      
+        @namespace("${basePackage}.command")
+        @Command({"domain": "${aggregate.domainCode}", "desc": "创建${aggregate.domainCode}"})
+        record Create${aggregate.domainCode}Cmd {
+        }
+      
+        @namespace("${basePackage}.command")
+        @Command({"domain": "${aggregate.domainCode}", "desc": "更新${aggregate.domainCode}"})
+        record Update${aggregate.domainCode}Cmd {
+        }
+      
+        @namespace("${basePackage}.command")
+        @Command({"domain": "${aggregate.domainCode}", "desc": "删除${aggregate.domainCode}"})
+        record Delete${aggregate.domainCode}Cmd {
+          string ${aggregate.domainCode.toLowerCase()}Code;
+        }
+      
+        // 基础领域方法
+        @CommandHandler({"desc": "创建${aggregate.domainCode}", "template": "PLAN_TASK_MARKER", "steps": ["参数校验", "数据转换", "业务处理", "数据持久化"]})
+        ${aggregate.domainCode} create${aggregate.domainCode}(Create${aggregate.domainCode}Cmd cmd);
+        @CommandHandler({"desc": "更新${aggregate.domainCode}", "template": "PLAN_TASK_MARKER", "steps": ["参数校验", "数据转换", "业务处理", "数据持久化"]})
+        ${aggregate.domainCode} update${aggregate.domainCode}(Update${aggregate.domainCode}Cmd cmd);
+        @CommandHandler({"desc": "删除${aggregate.domainCode}", "template": "PLAN_TASK_MARKER", "steps": ["参数校验", "业务处理", "数据持久化"]})
+        boolean delete${aggregate.domainCode}(Delete${aggregate.domainCode}Cmd cmd);
+      }
+      
+      ---
+      // 应用服务
+      @namespace("${basePackage}.service")
+      @ApplicationService({"domain": "${aggregate.domainCode}"})
+      protocol ${aggregate.domainCode}AppService {
+      
+        @namespace("${basePackage}.query")
+        @Query({"domain": "${aggregate.domainCode}", "desc": "查询${aggregate.domainCode}"})
+        record Page${aggregate.domainCode}Qry {
+        }
+      
+        // Graphql Schema 定义
+        @namespace("graphql")
+        @CompileUnit({"domain": "${aggregate.domainCode}", "type": "GRAPHQL_SCHEMA"})
+        record ${aggregate.domainCode}Gql {
+        }
+      
+        // Query处理方法 - 所有查询操作都在AppService中
+        @QueryHandler({"desc": "分页查询${aggregate.domainCode}"})
+        Pagination page${aggregate.domainCode}(Page${aggregate.domainCode}Qry qry);
+      }
+      #end
+      
+      ---
+      // 转换器 - 基于实际字段动态生成转换方法
+      @namespace("${basePackage}.convertor")
+      @CompileUnit({"domain": "${aggregate.domainCode}", "type": "CONVERTOR", "layer": "Infrastructure"})
+      protocol ${aggregate.domainCode}InfraConvertor {
+
+      }
+
+      #foreach($entity in $allEntity)
+      ---
+      // 数据库实体 - 基于聚合根字段动态生成
+      @namespace("${basePackage}.database.entity")
+      protocol ${entity.domainCode}DatabaseEntity {
+      
+        // 数据库实体定义
+        @CompileUnit({"domain": "${entity.domainCode}", "type": "DATABASE_ENTITY", "entity": "${entity.name}"})
+        record ${entity.name}Entity {
+        }
+      }
+      
+      ---
+      // 数据库映射器 - 基于实体字段动态生成查询方法
+      @namespace("${basePackage}.database.mapper")
+      @CompileUnit({"domain": "${entity.domainCode}", "type": "DATABASE_MAPPER", "entity": "${entity.name}"})
+      protocol ${entity.name}Mapper {
+      }
+      
+      ---
+      
+      // 实体管理器 - 基于聚合根提供高级数据访问
+      @namespace("${basePackage}.manager")
+      @CompileUnit({"domain": "${entity.domainCode}", "type": "ENTITY_MANAGER", "entity": "${entity.name}"})
+      protocol ${entity.name}Manager {
+      
+      }
+      #end
+
+  - name: DOMAIN_OBJECT
+    description: 聚合根模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      
+      #set($isAggregateRoot = ${meta.objectType} == "AGGREGATE_ROOT")
+      import io.matrix.annotation.*;
+      import io.matrix.annotation.DomainObjectType;
+      #if($isAggregateRoot)
+      import io.matrix.kernel.domain.AggregateRoot;
+      #end
+      import ${basePackage}.constant.*;
+      import lombok.Data;
+      import java.math.BigDecimal;
+      import java.util.Date;
+      import java.util.List;
+      
+      @Data
+      @DomainObject(domain = "${meta.domainCode}", type = DomainObjectType.${meta.objectType})
+      public class ${NAME} #if($isAggregateRoot) implements AggregateRoot #end {
+          #foreach($field in $meta.fields)
+          #foreach($annotation in ${field.annotations})
+            #if(${annotation.name} == "DomainId")
+              #set($idField = ${field.name})
+            #end  
+            ${annotation.toJavaString()}
+          #end
+          private ${field.type} ${field.name};
+          #end
+      
+          #if($isAggregateRoot)
+          @Override
+          public String identifier() {
+            #if($idField) return $idField; #else return null; #end
+          }
+          #end
+      }
+
+  - name: JOB_PROCESSOR
+    description: 定时任务处理器模版
+    content: ""
+
+  - name: DOMAIN_EVENT_CONSUMER
+    description: 领域事件消费者模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      
+      import io.matrix.kernel.message.MessageImpl;
+      import io.matrix.util.JsonMapper;
+      import com.zto.consumer.MsgConsumedStatus;
+      import ${basePackage}.event.${meta.domainCode}Evt;
+      import ${basePackage}.gatewayimpl.client.EventPublisherImpl;
+      import ${basePackage}.service.${meta.domainCode}AppService;
+      import com.zto.titans.mq.annotation.ZMSListener;
+      import com.zto.titans.mq.enums.ZMSResult;
+      import lombok.RequiredArgsConstructor;
+      import lombok.extern.slf4j.Slf4j;
+      import org.springframework.stereotype.Service;
+
+      @Slf4j
+      @Service
+      @RequiredArgsConstructor
+      @DomainEventConsumer(domain = "${meta.domainCode}")
+      public class ${NAME} {
+          private final ${meta.domainCode}AppService ${meta.domainCode.toLowerCase()}AppService;
+      
+          #foreach($method in $meta.methods)
+          @ZMSListener(consumerGroup = "consumer_${meta.namespace.split("\\.")[1]}_${method.name.toLowerCase()}")
+          public ZMSResult ${method.name}(@ZMSListener.Param(name = "msgId") String msgId,
+                                 @ZMSListener.Param(name = "BODY") String body, 
+                                 @ZMSListener.Param(name = "queueId") String queueId,
+                                 @ZMSListener.Param(name = "queueOffset") String queueOffset, 
+                                 @ZMSListener.Param(name = "TAG") String tag,
+                                 @ZMSListener.Param(name = "reconsumeTimes") String reconsumeTimes) {
+              log.info("${method.description}消息消费，id：{}，body：{}，重试次数：{}", msgId, body, reconsumeTimes);
+              try {
+                  // 业务处理
+                  #if(${method.returnType} != "void" && ${method.returnType} != "ZMSResult")
+                  ${method.returnType} result = null;
+                  #end
+              } catch (Exception e) {
+                  log.error("${method.description}消息处理异常，msgId: {}, body: {}", msgId, body, e);
+                  return ZMSResult.status(MsgConsumedStatus.RETRY_10S);
+              }
+              return ZMSResult.status(MsgConsumedStatus.SUCCEED);
+          }
+          #end
+      }
+
+  - name: COMMAND
+    description: 命令对象模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      
+      import io.matrix.annotation.Command;
+      import lombok.Data;
+      import java.math.BigDecimal;
+      import java.util.Date;
+      import java.util.List;
+      import lombok.EqualsAndHashCode;
+      import io.matrix.kernel.command.BaseCommand;
+      import ${basePackage}.constant.*;
+      
+      @Data
+      @Command(domain = "${meta.domainCode}")
+      public class ${NAME} extends BaseCommand {
+          #foreach($field in $meta.fields)
+          private ${field.type} ${field.name};
+          #end
+      }
+
+  - name: QUERY
+    description: 查询对象模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      
+      import io.matrix.annotation.Query;
+      import lombok.Data;
+      import java.math.BigDecimal;
+      import java.util.Date;
+      import java.util.List;
+      import lombok.EqualsAndHashCode;
+      import io.matrix.kernel.query.BasePageQuery;
+      import io.matrix.kernel.query.BaseQuery;
+      import ${basePackage}.constant.*;
+      
+      @Data
+      @Query(domain = "${meta.domainCode}")
+      public class ${NAME} extends #if($StrExt.startsWith(${NAME}, "Page")) BasePageQuery #else BaseQuery #end {
+          #foreach($field in $meta.fields)
+          private ${field.type} ${field.name};
+          #end
+      }
+
+  - name: DOMAIN_EVENT
+    description: 领域事件模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      
+      import io.matrix.kernel.event.BaseDomainEvent;
+      import io.matrix.annotation.DomainEvent;
+      import lombok.Data;
+      import java.math.BigDecimal;
+      import java.util.Date;
+      import java.util.List;
+      import ${basePackage}.constant.*;
+      
+      @Data
+      @DomainEvent(domain = "${meta.domainCode}")
+      public class ${NAME} extends BaseDomainEvent {
+          #foreach($field in $meta.fields)
+          private ${field.type} ${field.name};
+          #end
+      }
+
+  - name: CONVERTOR
+    description: 转换器模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      
+      import org.mapstruct.Mapper;
+      
+      @Mapper(componentModel = "spring")
+      public interface ${NAME} {
+          #foreach($method in $meta.methods)
+          ${method.returnType} ${method.name}(#foreach($input in $method.inputs)${input.typePresentableText} ${input.name} #if($foreach.hasNext),#end #end);
+          #end
+      }
+
+  - name: ENUM
+    description: 枚举模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      import lombok.Getter;
+      
+      @Getter
+      public enum ${NAME} {
+          #foreach($field in $meta.constants)
+          ${field.name},
+          #end
+          ;
+      }
+
+  - name: VALUE_OBJECT
+    description: 值对象模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      
+      import io.matrix.annotation.CompileUnit;
+      import lombok.Data;
+      import java.math.BigDecimal;
+      import java.util.Date;
+      import java.util.List;
+      import ${basePackage}.constant.*;
+      
+      @Data
+      @CompileUnit(domain = "${meta.domainCode}")
+      public class ${NAME} {
+          #foreach($field in $meta.fields)
+          private ${field.type} ${field.name};
+          #end
+      }
+
+  - name: DOMAIN_SERVICE
+    description: 领域服务模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      
+      import io.matrix.annotation.*;
+      import io.matrix.kernel.service.BaseDomainService;
+      import ${basePackage}.command.*;
+      import ${basePackage}.constant.*;
+      import ${basePackage}.domain.*;
+      import ${basePackage}.convertor.${meta.domainCode}DomainConvertor;
+      import ${basePackage}.domain.${meta.domainCode};
+      import ${basePackage}.gateway.repository.${meta.domainCode}Repository;
+      import lombok.RequiredArgsConstructor;
+      import lombok.extern.slf4j.Slf4j;
+      import org.springframework.stereotype.Service;
+      
+      @Slf4j
+      @Service
+      @DomainService(domain = "${meta.domainCode}")
+      @RequiredArgsConstructor
+      public class ${NAME} extends BaseDomainService<${meta.domainCode}, ${meta.domainCode}Repository> {
+          private final ${meta.domainCode}DomainConvertor converter;
+      #foreach($method in $meta.methods)
+          #foreach($annotation in ${method.annotations})
+            ${annotation.toJavaString()}
+          #end
+          public ${method.returnType} ${method.name}(#foreach($input in $method.inputs)${input.typePresentableText} ${input.name} #if($foreach.hasNext),#end #end) {
+              #set($codeTemplate = $method.getFirstProperty("template"))
+              #if(${codeTemplate})
+                  $TemplateUtil.evaluate(${codeTemplate}, ${propMap}, $method)
+              #else
+                  #if(${method.returnType} != "void")return null;#end
+              #end
+          }
+      #end
+      }
+
+  - name: GATEWAY_CLIENT
+    description: 网关客户端接口模版
+    content: ""
+
+  - name: GATEWAY_REPOSITORY
+    description: 仓储接口模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      
+      import io.matrix.kernel.gateway.repository.BaseRepository;
+      import io.matrix.kernel.simple.HasTransactor;
+      import ${basePackage}.domain.${meta.domainCode};
+      
+      public interface ${NAME} extends BaseRepository<${meta.domainCode}> {
+          #foreach($method in $meta.methods)
+          ${method.returnType} ${method.name}(#foreach($input in $method.inputs)${input.typePresentableText} ${input.name} #if($foreach.hasNext),#end #end);
+          #end
+      }
+
+  - name: APPLICATION_SERVICE
+    description: 应用服务模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      
+      import io.matrix.annotation.*;
+      import io.matrix.kernel.service.BaseAppService;
+      import ${basePackage}.command.*;
+      import ${basePackage}.query.*;
+      import ${basePackage}.constant.*;
+      import ${basePackage}.domain.*;
+      import ${basePackage}.convertor.${meta.domainCode}AppConvertor;
+      import ${basePackage}.service.${meta.domainCode}DomainService;
+      import ${basePackage}.manager.${meta.domainCode}Manager;
+      import lombok.RequiredArgsConstructor;
+      import lombok.extern.slf4j.Slf4j;
+      import io.matrix.kernel.entity.Pagination;
+      import org.springframework.stereotype.Service;
+      
+      @Slf4j
+      @Service
+      @ApplicationService(domain = "${meta.domainCode}")
+      @RequiredArgsConstructor
+      public class ${NAME} extends BaseAppService {
+          private final ${meta.domainCode}AppConvertor convertor;
+          private final ${meta.domainCode}DomainService ${meta.domainCode.toLowerCase()}DomainService;
+          private final ${meta.domainCode}Manager ${meta.domainCode.toLowerCase()}Manager;
+      
+      #foreach($method in $meta.methods)
+          #foreach($annotation in $method.annotations)
+            ${annotation.toJavaString()}
+          #end
+          public ${method.returnType} ${method.name}(#foreach($input in $method.inputs)${input.typePresentableText} ${input.name} #if($foreach.hasNext),#end #end) {
+              #set($codeTemplate = $method.getFirstProperty("template"))
+              #if(${codeTemplate})
+                  $TemplateUtil.evaluate(${codeTemplate}, ${propMap}, $method)
+              #else
+                  #if(${method.returnType} != "void")return null;#end
+              #end
+          }
+      #end
+      }
+
+  - name: DATABASE_ENTITY
+    description: 数据库实体模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      
+      import com.baomidou.mybatisplus.annotation.IdType;
+      import com.baomidou.mybatisplus.annotation.TableId;
+      import com.baomidou.mybatisplus.annotation.TableName;
+      import com.baomidou.mybatisplus.annotation.TableField;
+      import io.matrix.kernel.entity.GenericEntity;
+      import lombok.Data;
+      import java.util.Date;
+      import java.util.Map;
+      import java.math.BigDecimal;
+      import io.matrix.kernel.handlers.BaseEnumTypeHandler;
+      import io.matrix.kernel.handlers.MapJsonTypeHandler;
+      
+      @Data
+      @TableName("${meta.tableName}")
+      public class ${NAME} extends GenericEntity {
+          #foreach($field in $meta.dataFields)
+          #if($field.getExtAttr("typeHandler")) @TableField(value = "${field.marshalName}", typeHandler = $field.getExtAttr("typeHandler")) #else @TableField("${field.marshalName}")#end
+          #if(${field.name} == "id") @TableId(value = "${field.marshalName}", type = IdType.AUTO) #end
+          private ${field.type} ${field.name};
+          #end
+      }
+
+  - name: DATABASE_MAPPER
+    description: 数据库映射器模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      
+      import io.matrix.kernel.mapper.GenericMapper;
+      import ${basePackage}.database.entity.${meta.entity}Entity;
+      import org.apache.ibatis.annotations.Param;
+      import org.apache.ibatis.annotations.Mapper;
+      
+      @Mapper
+      public interface ${NAME} extends GenericMapper<${meta.entity}Entity> {
+          #foreach($method in $meta.methods)
+          ${method.returnType} ${method.name}(#foreach($input in $method.inputs)${input.typePresentableText} ${input.name} #if($foreach.hasNext),#end #end);
+          #end
+      }
+
+  - name: GATEWAY_REPO_IMPL
+    description: 仓储实现模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      
+      import io.matrix.kernel.simple.HasTransactor;
+      import ${basePackage}.convertor.${meta.domainCode}InfraConvertor;
+      import ${basePackage}.database.entity.${meta.domainCode}Entity;
+      import ${basePackage}.domain.${meta.domainCode};
+      import io.matrix.kernel.entity.Pagination;
+      import ${basePackage}.gateway.repository.${meta.domainCode}Repository;
+      import ${basePackage}.manager.${meta.domainCode}Manager;
+      import lombok.extern.slf4j.Slf4j;
+      import lombok.RequiredArgsConstructor;
+      import org.springframework.beans.factory.annotation.Autowired;
+      import org.springframework.stereotype.Component;
+      
+      @Slf4j
+      @Component
+      @RequiredArgsConstructor
+      public class ${NAME} implements ${meta.domainCode}Repository {
+          private final ${meta.domainCode}InfraConvertor convertor;
+          private final ${meta.domainCode}Manager manager;
+          #foreach($method in $meta.methods)
+          @Override
+          public ${method.returnType} ${method.name}(#foreach($input in $method.inputs)${input.typePresentableText} ${input.name} #if($foreach.hasNext),#end #end) {
+              #set($codeTemplate = $method.getFirstProperty("template"))
+              #if(${codeTemplate})
+                  $TemplateUtil.evaluate(${codeTemplate}, ${propMap}, $method)
+              #else
+                  #if(${method.returnType} != "void")return null;#end
+              #end
+          }
+          #end
+      }
+
+  - name: ENTITY_MANAGER
+    description: 实体管理器模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      
+      import cn.hutool.core.util.StrUtil;
+      import io.matrix.kernel.RepositorySupport;
+      import io.matrix.kernel.simple.HasTransactor;
+      import io.matrix.kernel.entity.Pagination;
+      import ${basePackage}.convertor.${meta.domainCode}InfraConvertor;
+      import ${basePackage}.database.entity.${meta.entity}Entity;
+      import ${basePackage}.database.mapper.${meta.entity}Mapper;
+      import lombok.extern.slf4j.Slf4j;
+      import lombok.RequiredArgsConstructor;
+      import org.springframework.stereotype.Component;
+      
+      @Slf4j
+      @Component
+      @RequiredArgsConstructor
+      public class ${NAME} extends RepositorySupport<${meta.entity}Mapper, ${meta.entity}Entity> {
+          private final ${meta.domainCode}InfraConvertor convertor;
+      
+          #foreach($method in $meta.methods)
+          public ${method.returnType} ${method.name}(#foreach($input in $method.inputs)${input.typePresentableText} ${input.name} #if($foreach.hasNext),#end #end) {
+              #set($codeTemplate = $method.getFirstProperty("template"))
+              #if(${codeTemplate})
+                  $TemplateUtil.evaluate(${codeTemplate}, ${propMap}, $method)
+              #else
+                  #if(${method.returnType} != "void")return null;#end
+              #end
+          }
+          #end
+      }
+
+  - name: ENTITY_MODEL
+    description: 实体模型模版
+    content: |
+      #if (${PACKAGE_NAME} && ${PACKAGE_NAME} != "")package ${PACKAGE_NAME};#end
+      
+      import io.matrix.annotation.CompileUnit;
+      import lombok.Data;
+      import java.math.BigDecimal;
+      import java.util.Date;
+      import java.util.List;
+      
+      @Data
+      @CompileUnit(type = "ENTITY_MODEL")
+      public class ${NAME} {
+          #foreach($field in $meta.fields)
+          private ${field.type} ${field.name};
+          #end
+      }
+
+  - name: APP_SERVICE_CALL_MANAGER
+    description: 调用AppService方法模版
+    content: |
+      return $StrExt.lowerFirstChar(${file.domainCode})Manager.${current.name}(#foreach($input in $current.inputs)${input.name}#if($foreach.hasNext),#end#end);
+
+  - name: DOMAIN_SERVICE_Command
+    description: 调用DomainService方法模版
+    content: |
+      #set($ClassPrefix = $StrExt.upperFirstChar(${current.name}))
+      $ImportUtil.add("${basePackage}.command.${ClassPrefix}Cmd")
+      
+      validate(cmd, v -> {
+          // do nothing
+      });
+      ${file.domainCode} $StrExt.lowerFirstChar(${file.domainCode}) = converter.toDomain(cmd);
+      $StrExt.lowerFirstChar(${file.domainCode}).$StrExt.trimEnd(${current.name}, ${file.domainCode})();
+      boolean success = repository.insert(${file.domainCode.toLowerCase()}, cmd);
+      if (!success) {
+          throw new RuntimeException("保存失败");
+      }
+      return $StrExt.lowerFirstChar(${file.domainCode});
+
+  - name: PLAN_TASK_MARKER
+    description: PLAN-TASK标记生成模版，用于生成AI可识别的任务标记
+    content: |
+      #set($TaskDesc = $current.getFirstProperty("desc"))
+      #if(!$TaskDesc || $TaskDesc.isEmpty())
+      #set($TaskDesc = "实现业务逻辑")
+      #end
+      #set($MethodName = $current.name)
+      #set($IsCreate = $TaskDesc.contains("创建"))
+      #set($IsUpdate = $TaskDesc.contains("更新"))
+      #set($IsDelete = $TaskDesc.contains("删除"))
+      #set($IsQuery = $TaskDesc.contains("查询") || $TaskDesc.contains("查找"))
+      
+      // PLAN-TASK: ${TaskDesc}
+      //   1. 参数校验 - 验证输入数据的合法性
+      #if($IsCreate || $IsUpdate)
+      //   2. 数据转换 - 将Command转换为领域对象
+      //   3. 业务处理 - 调用领域对象的业务方法
+      //   4. 数据持久化 - 保存或更新数据
+      #elseif($IsDelete)
+      //   2. 数据查找 - 根据标识查找目标数据
+      //   3. 删除操作 - 执行删除逻辑
+      #elseif($IsQuery)
+      //   2. 透传调用 - 调用Manager层方法（查询条件在Manager层构建）
+      #else
+      //   2. 数据转换 - 根据需要进行数据转换
+      //   3. 业务处理 - 实现核心业务逻辑
+      #end
+      // IMPLEMENTATION_REQUIRED
+      #set($RetType = ${current.returnType})
+      #if($RetType == "void")
+      // TODO: 实现完成后删除此行
+      #elseif($RetType == "boolean")
+      return false; // TODO: 根据实际结果返回
+      #elseif($RetType.endsWith("[]") || $RetType.startsWith("List") || $RetType.startsWith("Collection"))
+      return new ArrayList<>(); // TODO: 返回实际查询结果
+      #else
+      return null; // TODO: 返回实际结果
+      #end
+
+  - name: MANAGER_ENTITY_FindQry
+    description: 单条查询方法模版
+    content: |
+      $ImportUtil.add("${basePackage}.database.entity.${file.domainCode}Entity")
+      $ImportUtil.add("com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper")
+      LambdaQueryWrapper<${file.domainCode}Entity> wrapper = new LambdaQueryWrapper<>();
+      return getOne(wrapper);
+
+  - name: MANAGER_ENTITY_ListQry
+    description: 列表查询方法模版
+    content: |
+      $ImportUtil.add("${basePackage}.database.entity.${file.domainCode}Entity")
+      $ImportUtil.add("com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper")
+      LambdaQueryWrapper<${file.domainCode}Entity> wrapper = new LambdaQueryWrapper<>();
+      return list(wrapper);
+
+  - name: MANAGER_ENTITY_PageQry
+    description: 分页查询方法模版
+    content: |
+      $ImportUtil.add("${basePackage}.database.entity.${file.domainCode}Entity")
+      $ImportUtil.add("com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper")
+      LambdaQueryWrapper<${file.domainCode}Entity> wrapper = new LambdaQueryWrapper<>();
+      return page(toPage(qry), wrapper);
+
+  - name: GRAPHQL_SCHEMA
+    description: 生成GraphQL Schema模版
+    content: |
+      #import "common.graphqls"
+      #set($aggregate = $FindUtil.findAggregateRoot())
+      #set($allEntity = $FindUtil.findAllEntity())
+      #set($DomainName = ${meta.domainCode})
+      #set($MethodPrefix = $StrExt.lowerFirstChar($DomainName))
+      $ContextUtil.put("fileName", "${MethodPrefix}.graphqls")
+      # 查询
+      extend type Query {
+        page${DomainName}(input: ${DomainName}Input!): ${DomainName}Page @connect(url: "spring://${MethodPrefix}AppService?method=page${DomainName}($vars.input:Page${DomainName}Qry)")
+      }
+      
+      # 修改
+      extend type Mutation {
+        create${DomainName}(input: ${DomainName}Input!): ${DomainName} @connect(url: "spring://${MethodPrefix}DomainService?method=create${DomainName}($vars.input:Create${DomainName}Cmd)")
+        update${DomainName}(input: ${DomainName}Input!): ${DomainName} @connect(url: "spring://${MethodPrefix}DomainService?method=update${DomainName}($vars.input:Update${DomainName}Cmd)")
+        delete${DomainName}(input: ${DomainName}Input!): Boolean! @connect(url: "spring://${MethodPrefix}DomainService?method=delete${DomainName}($vars.input:Delete${DomainName}Cmd)")
+      }
+      
+      #foreach($entity in $allEntity)
+      # 类型${entity.name}
+      type ${entity.name} {
+        #foreach($field in $entity.fields)
+        ${field.name}: ${field.gqlType}
+        #end
+      }
+      
+      #end
+      
+      # 分页结果
+      type ${DomainName}Page implements Pagination {
+        total: Int!
+        page: Int
+        size: Int
+        data: [$DomainName]
+      }
+      
+      # 输入参数
+      input ${DomainName}Input {
+        page: Int
+        size: Int
+        #foreach($field in $aggregate.fields)
+        ${field.name}: ${field.gqlType}
+        #end
+      }

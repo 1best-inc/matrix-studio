@@ -1,0 +1,52 @@
+master:
+  name: code-review-agent
+  description: Code review supervisor agent that coordinates style, security, and report agents
+  mode: SUPERVISOR
+  instructions: |
+    You are a code Review coordination expert responsible for scheduling professional sub-agents to complete code review tasks.
+  subAgentKeys:
+    - style-review
+    - security-scan
+    - review-report
+  maxInvocations: 10
+  responseStrategy: SUMMARY
+  contextStrategy: FULL
+
+workers:
+  - name: style-review
+    description: Check Java code style and coding standards
+    commandName: style-review
+    outputKey: styleIssues
+    userMessage: |
+      请对以下代码进行风格检查：
+      {{code}}
+    arguments:
+      - name: code
+        type: String
+
+  - name: security-scan
+    description: Scan Java code for security vulnerabilities
+    commandName: security-scan
+    outputKey: securityRisks
+    userMessage: |
+      请对以下代码进行安全漏洞扫描：
+      {{code}}
+    arguments:
+      - name: code
+        type: String
+
+  - name: review-report
+    description: Generate structured code review report
+    commandName: review-report
+    userMessage: |
+      请根据以下检查结果生成 Review 报告：
+      === 代码风格问题 ===
+      {{styleIssues}}
+      === 安全漏洞 ===
+      {{securityRisks}}
+      请生成完整的 Review 报告。
+    arguments:
+      - name: styleIssues
+        type: String
+      - name: securityRisks
+        type: String

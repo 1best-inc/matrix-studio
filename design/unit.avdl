@@ -1,0 +1,15 @@
+@namespace("io.matrix.devops.domain")
+protocol UnitTypes {
+
+	// 捆聚合根
+	@DomainObject({"domain": "Unit", "type" : "AGGREGATE_ROOT"})
+	record Unit {
+		string tenantCode;
+		@DomainId({"desc": "唯一标识"})
+		string unitCode;
+		string name;
+		string description;
+		int version;
+		string author;
+	}
+}

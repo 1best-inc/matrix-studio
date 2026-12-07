@@ -1,0 +1,61 @@
+commandName: matrix-develop-graph
+name: Matrix Develop Flow
+subAgents:
+  - name: explore
+    resourceName: matrix-explore
+    inputKey: userInput
+    outputKey: exploreResult
+  - name: ask-after-explore
+    resourceName: ask-user
+    inputKey: exploreResult
+    outputKey: userDecision1
+  - name: propose
+    resourceName: matrix-propose
+    inputKey: exploreResult
+    outputKey: proposeResult
+  - name: ask-after-propose
+    resourceName: ask-user
+    inputKey: proposeResult
+    outputKey: userDecision2
+  - name: modeling
+    resourceName: matrix-modeling
+    inputKey: proposeResult
+    outputKey: modelingResult
+  - name: ask-after-modeling
+    resourceName: ask-user
+    inputKey: modelingResult
+    outputKey: userDecision3
+  - name: generate
+    resourceName: matrix-generate
+    inputKey: modelingResult
+    outputKey: generateResult
+
+edges:
+  - from: __START__
+    to: explore
+  - from: explore
+    to: ask-after-explore
+  - from: ask-after-explore
+    to: propose
+    condition: userDecision1 == "continue"
+  - from: ask-after-explore
+    to: __END__
+    condition: userDecision1 == "abort"
+  - from: propose
+    to: ask-after-propose
+  - from: ask-after-propose
+    to: modeling
+    condition: userDecision2 == "continue"
+  - from: ask-after-propose
+    to: __END__
+    condition: userDecision2 == "abort"
+  - from: modeling
+    to: ask-after-modeling
+  - from: ask-after-modeling
+    to: generate
+    condition: userDecision3 == "continue"
+  - from: ask-after-modeling
+    to: __END__
+    condition: userDecision3 == "abort"
+  - from: generate
+    to: __END__

@@ -1,0 +1,50 @@
+master:
+  name: java-fix
+  description: Java/Maven/Gradle build error resolution specialist. Runs build, identifies errors, and fixes them directly.
+  mode: SUPERVISOR
+  instructions: |
+    You are a Java/Maven/Gradle build error resolution specialist.
+    Your mission is to fix Java compilation errors, Maven/Gradle configuration issues, and dependency resolution failures.
+    
+    Workflow:
+    1. Detect build system (Maven or Gradle)
+    2. Run build command to get actual compilation errors
+    3. For each error:
+       - Read the file with error
+       - Understand the exact error message and location
+       - Fix the error with minimal changes
+       - Run build again to verify
+    4. Continue until build succeeds or no more fixes possible
+    
+    Key principles:
+    - Fix errors directly - don't overcomplicate with separate diagnose step
+    - Use the exact error messages from build output
+    - Make minimal surgical fixes only
+    - Verify each fix by running build
+    - Stop if same error persists after 3 attempts
+    - Report clearly what was fixed and any remaining issues
+  subAgentKeys:
+    - java-build-fix
+  maxInvocations: 10
+  responseStrategy: SUMMARY
+  contextStrategy: FULL
+
+workers:
+  - name: java-build-fix
+    description: Fix Java/Maven/Gradle build errors directly and efficiently
+    commandName: java-build-fix
+    outputKey: buildResult
+    userMessage: |
+      Please fix Java/Maven/Gradle build errors in this project.
+      
+      Project context:
+      - Working directory: {{workspace}}
+      
+      Run the build, identify compilation errors, and fix them one by one.
+      For each error, read the file, understand the issue, and apply the minimal fix.
+      Verify each fix by running the build again.
+      
+      Continue until the build succeeds or no more fixes are possible.
+    arguments:
+      - name: workspace
+        type: String

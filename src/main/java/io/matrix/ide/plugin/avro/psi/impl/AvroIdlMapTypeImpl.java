@@ -1,0 +1,35 @@
+// This is a generated file. Not intended for manual editing.
+package io.matrix.ide.plugin.avro.psi.impl;
+
+import com.intellij.lang.ASTNode;
+import com.intellij.psi.PsiElementVisitor;
+import io.matrix.ide.plugin.avro.psi.AvroIdlMapType;
+import io.matrix.ide.plugin.avro.psi.AvroIdlType;
+import io.matrix.ide.plugin.avro.psi.AvroIdlVisitor;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+public class AvroIdlMapTypeImpl extends AvroIdlTypeImpl implements AvroIdlMapType {
+
+  public AvroIdlMapTypeImpl(@NotNull ASTNode node) {
+    super(node);
+  }
+
+  @Override
+  public void accept(@NotNull AvroIdlVisitor visitor) {
+    visitor.visitMapType(this);
+  }
+
+  @Override
+  public void accept(@NotNull PsiElementVisitor visitor) {
+    if (visitor instanceof AvroIdlVisitor) accept((AvroIdlVisitor)visitor);
+    else super.accept(visitor);
+  }
+
+  @Override
+  @Nullable
+  public AvroIdlType getType() {
+    return findChildByClass(AvroIdlType.class);
+  }
+
+}

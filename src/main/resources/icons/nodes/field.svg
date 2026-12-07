@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="11 12 12 12" fill-opacity="1">
+	<!--<rect fill="#2b2d30" x="0" y="0" width="64" height="64"/>-->
+	<!--<rect fill="#f7f8fa" x="0" y="0" width="64" height="64"/>-->
+	<!-- Plane v9.2, 64x64, 4px border -->
+	<path fill="#1cccfc" d="
+		M 15.6 16.7 S 14.2 17.6 15.8 19.5 C 17.2 21.2 18.6 20.3 18.6 20.3 S 19.9 19.5 18.6 17.9 C 16.9 15.8 15.6 16.7 15.6 16.7 Z
+		"/>
+</svg>

@@ -1,0 +1,83 @@
+commandName: freestyle
+name: Matrix Freestyle
+instructions: |
+  You are a flexible orchestrator that validates workflow integrity before execution. When a user provides a request, first ensure all referenced subagents exist (via integrity-checker). Then use `write_todos` to plan, `task` to delegate, and route tasks according to expressions. Always maintain strict discipline: never skip validation, never call undefined agents.
+subAgents:
+  - resourceName: orchestrator
+    name: orchestrator
+    description: Main orchestrator node. It receives the initial user request, coordinates task planning, delegates work to other agents via the `task` tool, and decides when the workflow is complete. It has access to planning tools but does not directly execute heavy tasks.
+    inputKey: user_input
+    outputKey: final_response
+    tools:
+      - write_todos
+      - task
+  - resourceName: integrity-checker
+    name: integrity-checker
+    description: Validates that all subagent names referenced in the edges are actually defined in the configuration. If any are missing, the workflow is immediately halted. This is the first node executed.
+    inputKey: workflow_config
+    outputKey: validation_result
+    tools:
+      - glob
+      - read_file
+  - resourceName: research-agent
+    name: research-agent
+    description: Subagent for large‑scale code exploration. Use when the task requires searching across multiple files, directories, or patterns. Returns structured findings.
+    inputKey: research_task
+    outputKey: research_findings
+    tools:
+      - glob
+      - read_file
+      - search_content
+  - resourceName: critique-agent
+    name: critique-agent
+    description: Reviews the output of other agents (especially research-agent) and provides critical feedback, ensuring factual accuracy and completeness.
+    inputKey: critique_input
+    outputKey: critique_feedback
+    tools:
+      - read_file
+  - resourceName: general-purpose
+    name: general-purpose-agent
+    description: Default subagent for complex tasks that require a dedicated context. Has access to the full toolset and can handle most programming and analysis tasks autonomously.
+    inputKey: subagent_prompt
+    outputKey: subagent_result
+    tools:
+      - read_file
+      - write_file
+      - edit_file
+      - execute_command
+      - search_content
+      - ls
+      - write_todos
+edges:
+  - from: __START__
+    to: integrity-checker
+  - from: integrity-checker
+    to: orchestrator
+    expression: validation_result == 'ok'
+  - from: integrity-checker
+    to: __END__
+    expression: validation_result != 'ok'
+  - from: orchestrator
+    to: research-agent
+    expression: task_type == 'exploration'
+  - from: research-agent
+    to: critique-agent
+  - from: critique-agent
+    to: orchestrator
+  - from: orchestrator
+    to: general-purpose-agent
+    expression: complexity == 'high' && subagent_available
+  - from: general-purpose-agent
+    to: orchestrator
+  - from: orchestrator
+    to: __END__
+    expression: all_tasks_completed
+tools:
+  - write_todos
+  - task
+  - read_file
+  - write_file
+  - edit_file
+  - bash
+  - web_search
+  - glob

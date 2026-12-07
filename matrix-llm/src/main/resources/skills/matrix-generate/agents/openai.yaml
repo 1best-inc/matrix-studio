@@ -1,0 +1,18 @@
+display_name: "代码生成"
+short_description: "根据 AVDL 生成代码骨架并填充非CRUD方法"
+default_prompt: "使用 matrix-generate 生成代码：[AVDL 文件路径]"
+description: |
+  根据 AVDL 领域模型生成完整的后端代码骨架，并对非 CRUD 的领域服务/应用服务方法进行智能填充，最终编译调试通过。
+  
+  **核心流程：**
+  1. 根据 AVDL 生成代码骨架
+  2. 识别并填充非 CRUD 方法体
+  3. 编译调试直到通过
+  
+  **支持的文件类型：**
+  - 领域对象（聚合根、实体、值对象）
+  - 命令/查询 DTO
+  - 领域服务、应用服务
+  - 领域事件与消费者
+  - 数据库实体与 Mapper
+  - GraphQL Schema

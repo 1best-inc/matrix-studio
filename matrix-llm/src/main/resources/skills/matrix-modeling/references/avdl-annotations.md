@@ -1,0 +1,96 @@
+# AVDL 扩展注解规范（精简版）
+
+- 类型级注解
+  - @CompileUnit（Record/Protocol，通用资源）
+    - module, domain, name, desc, type（参照 AssetType）, template
+  - @DomainObject（Record，领域对象）
+    - domain, name, type（参照 DomainObjectType）, desc
+  - @DomainService（Protocol，领域服务）
+    - domain, name, desc
+  - @ApplicationService（Protocol，应用服务）
+    - domain, name, desc
+  - @BizCapacityApi / @BizCapacityService（Protocol，业务能力）
+    - name, desc
+  - @JobProcessor（Protocol，定时任务）
+    - domain, name, desc
+  - @DomainEventConsumer（Protocol，事件消费者）
+    - domain, name, desc
+  - @Command / @Query / @DomainEvent（Record，DTO）
+    - domain, name, desc
+
+- 字段级注解（Record Field）
+  - @DomainId：领域标识(仅用于领域模型上)
+    - name, desc
+  - @DomainState：领域状态(仅用于领域模型上)
+    - name, desc
+  - @DomainField：领域字段（持久化/列映射，仅用于领域模型上）
+    - name, desc, column, prefix, nullable, length, precision, scale, type, strategy, template, select, update, insert
+    - 说明：DTO（@Command/@Query/@DomainEvent）通常不需要 @DomainField
+  - @ApiConnect（委托执行方法，仅用于业务能力上）
+    - target（格式："服务名.方法名"，如 "ClaimService.pageClaim"，指向应用服务或领域服务的具体方法）
+    - desc（可选）
+    - 适用位置：方法 或 字段
+      - **方法级**：声明整个业务能力方法的委托目标，执行主要业务逻辑并返回基础数据。
+      - **字段级**：仅用于 @BizCapacityApi / @BizCapacityService 协议中定义的业务能力响应结构（如 Resp record）的字段。声明该字段的值由另一个服务方法填充，框架在获取主方法结果后，自动调用此服务并赋值。
+    - 说明：字段级 @ApiConnect 用于实现 1+N 动态编排，将多个服务调用的结果拼装为一次业务能力响应。字段不得包含复杂业务逻辑，只能描述数据来源。
+
+- 方法级注解（Protocol Message）
+  - @DomainMethod（领域方法）
+    - name, desc, template, steps
+  - @CommandHandler（命令处理器）
+    - name, desc, template, steps
+  - @QueryHandler（查询处理器）
+    - name, desc, template
+  - @EventHandler（事件处理器）
+    - name, desc, template
+  - @Scheduler（调度器）
+    - name, cron, desc
+  - @Transition（状态转换）
+    - name, desc, fromState（必需）, toState（必需）, event
+  - @Steps（执行步骤）
+    - value（字符串数组）；优先级：@Steps > @CommandHandler.steps > @DomainMethod.steps
+  - @ApiQuery（业务能力查询方法）
+    - name, desc
+    - 说明：仅用于 @BizCapacityApi / @BizCapacityService 协议的方法，标记为只读查询操作。
+  - @ApiMutation（业务能力变更方法）
+    - name, desc
+    - 说明：仅用于 @BizCapacityApi / @BizCapacityService 协议的方法，标记为写操作（命令）。
+  - @ApiConnect（委托执行方法）
+    - target（格式："服务名.方法名"，如 "ClaimService.pageClaim"，指向应用服务或领域服务中的实际实现）
+    - desc（可选）
+    - 说明：仅用于 @BizCapacityApi / @BizCapacityService 协议的方法，显式声明该业务能力方法委托到哪个服务方法进行实际业务处理。用于指导代码生成和生产环境路由。
+
+- 枚举
+  - DomainObjectType：ENTITY_OBJECT | AGGREGATE_ROOT | VALUE_OBJECT（对应 AssetType.DOMAIN_OBJECT）
+  - AssetType（分组示例）
+    - DTO：REQUEST, DTO, COMMAND, QUERY, VALUE_OBJECT, DOMAIN_EVENT, DOMAIN_OBJECT, DATA_MODEL, ENTITY_MODEL
+    - SERVICE：BIZ_CAPACITY_API, BIZ_CAPACITY_CONTROLLER, BIZ_CAPACITY_DUBBO, APPLICATION_SERVICE, DOMAIN_SERVICE, DOMAIN_EVENT_CONSUMER, JOB_PROCESSOR
+    - INFRA：CONVERTOR, ENUM, GATEWAY_CLIENT, GATEWAY_REPOSITORY, DATABASE_ENTITY, DATABASE_MAPPER, GATEWAY_CLIENT_IMPL, GATEWAY_REPO_IMPL, ENTITY_MANAGER, RPC_WRAPPER, EXTENSION_POINT, EXTENSION
+
+- 约束与风格
+  - 聚合根/实体：必须且仅有一个 @DomainId；状态字段使用 @DomainState（枚举维护状态集合）
+  - **注解位置**：类级、字段级、方法级注解不能错位添加
+  - 协议分隔：类型与服务采用独立 protocol，并以 `---` 分隔；命名空间建议：类型 `*.domain`，服务 `*.service`
+  - 可解析性：方法签名引用的消息类型需在同文件或同命名空间内可解析
+  - 持久化：@DomainField 仅用于领域对象；DTO 不承载持久化策略
+  - 一致性：
+    - @QueryHandler 仅用于 @ApplicationService
+    - @EventHandler 可用于 @ApplicationService 与 @DomainEventConsumer
+    - @CommandHandler 通常用于 @DomainService（应用服务可编排命令但不承载领域规则）
+    - @Transition 的 from/to 状态值应来自领域状态枚举；event 应引用 @DomainEvent record
+  - 命名建议：
+    - 命令/查询/事件消息建议使用后缀：Cmd / Qry / Evt
+    - 服务内消息 record 建议分别置于 `*.command` / `*.query` / `*.event` 子命名空间
+    - 类型协议中状态枚举建议以 `<Aggregate>Status` 命名，便于解析与复用
+    
+- 编排约束（新增）：
+  - 字段级 @ApiConnect 仅可用于 @BizCapacityApi / @BizCapacityService 协议内定义的专用响应结构（如 `*Resp` record），不得用于领域模型定义。
+  - 字段级委托的目标服务方法签名，建议以主方法返回的领域对象标识作为入参（如 `findByOrderId(orderId)`），框架自动解析主数据中的 @DomainId 字段进行传参。
+  - 如字段委托需要复杂参数映射，可使用 `targetArgs` 属性（日后扩展），当前推荐保持简单直接。
+  - 使用字段级 @ApiConnect 的业务能力方法仍必须遵循“不包含业务逻辑”原则，编排仅由框架依据注解声明执行。
+
+- 文件组织
+  - 输出按领域拆分：每个领域一个独立的 `.avdl` 文件（如 `Order.avdl`、`Invoice.avdl`、`Payment.avdl`）
+  - 同一领域文件内包含类型协议与服务协议，使用 `---` 分隔
+  - 跨领域引用通过命名空间，避免在一个文件混合多个领域内容
+  - 推荐输出路径：`design/<Domain>.avdl`

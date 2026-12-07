@@ -1,0 +1,9 @@
+matrix:
+  server: http://localhost:8080/gql/
+  project:
+    code: PJ0000000001
+    archPattern: DDD_TITANS
+    root: order
+  application:
+    code: gsd-parent
+    version: 1.0.0

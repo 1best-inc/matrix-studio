@@ -1,0 +1,15 @@
+display_name: "逆向工程"
+short_description: "从遗留Java代码逆向提取领域模型到AVDL"
+default_prompt: "使用 matrix-reverse-engineering 逆向工程 [包路径] 到 AVDL"
+description: |
+  将遗留 Java 代码逆向为符合 DDD 规范的 AVDL 协议。
+  
+  **功能：**
+  - 识别领域类型（聚合根/实体/值对象）
+  - 识别服务类型（领域服务/应用服务）
+  - 根据注解推断组件类型
+  - 处理项目结构差异
+  
+  **触发词：** "reverse engineering", "migrate to AVDL", "extract domain model"
+  
+  **参考规范：** `avdl-annotations.md`

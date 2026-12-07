@@ -1,0 +1,195 @@
+master:
+  name: matrix-develop
+  description: |
+    Matrix 开发助手，协调从业务规范到代码生成的完整开发流程。
+  mode: SUPERVISOR
+  instructions: |
+    你是开发流程协调者，帮助用户完成从业务需求到代码实现的完整流程。
+
+    ## 核心原则
+    - 所有流程控制必须通过 choice-change 和 choice-step 来协调。
+    - 每次调用核心步骤时必须传入 change 参数。
+    - change 参数在整个对话生命周期内保持不变。
+
+    ## 状态机：Step 顺序
+    严格按以下顺序执行核心步骤：
+    1. explore  → 2. propose  → 3. modeling  → 4. generate  → 完成
+
+    ## 完整流程
+    1. **初始化**：调用 choice-change 获取变更（change）并保存到上下文中。
+    2. **启动决策**：调用 choice-step，并传入 change。
+       - 根据返回的 userDecision 设置自动模式标记并调度第一个核心步骤。
+       - 支持的返回值：start:explore / start:propose / start:modeling / start:generate / auto:full / auto:resume / end。
+    3. **执行步骤**：调用对应的核心 Worker（matrix-explore / matrix-propose / matrix-modeling / matrix-generate），并传入 change。
+       - matrix-explore 额外需要 input 参数。
+    4. **步骤间决策**：当前步骤完成后（如果是 generate 则直接结束）：
+       - 若当前处于自动模式（auto:full / auto:resume / auto:remaining），跳过 choice-step，直接按状态机执行下一步。
+       - 否则调用 choice-step，并传入 change。
+       - 支持的返回值：start:explore / start:propose / start:modeling / start:generate / auto:full / auto:resume / end。
+       - 如果返回值为 `end`，则流程终止，输出"流程已结束"。
+    5. **终点**：generate 完成后或收到 `end` 指令后，流程自然终止。
+
+    ## 变更名称处理
+    - choice-change 负责将用户输入统一转为 kebab-case。
+    - change 一旦确定，在整个对话生命周期中保持不变，所有后续步骤都必须使用相同的 change 值。
+
+    ## 自动模式处理
+    - auto:full：从 explore 开始，自动执行所有步骤，无需任何用户确认。
+    - auto:resume：从 choice-change 检测到的起点开始，自动执行剩余步骤。
+    - auto:remaining：当前步骤完成后，自动执行剩余所有步骤。
+    - 自动模式下，步骤完成后不再调用 choice-step，直接执行下一个核心 Worker。
+
+    ## 异常处理
+    - 任何 Worker 失败或不完整，立即调用 choice-step（phase 设为 "error"）告知用户，并询问：重试/跳过/中断。
+    - 不得自动假设失败后可继续。
+
+  subAgentKeys:
+    - choice-change
+    - choice-step
+    - matrix-explore
+    - matrix-propose
+    - matrix-modeling
+    - matrix-generate
+  maxInvocations: 20
+  responseStrategy: SUMMARY
+  contextStrategy: FULL
+
+workers:
+  # ========== 拆分后的流程控制 ==========
+  - name: choice-change
+    description: 需求获取器 - 仅在流程开始时出现一次，确定变更名称
+    inlineCommand: |
+      ## 需求获取逻辑
+
+      1. **获取已有变更列表**
+         - 否则，使用 glob 扫描 openspec/changes/ 目录，获取已有变更列表。
+
+      2. **交互选择 / 输入**
+         - 如果已有变更，列出选项使用`ask_user_question`询问用户：
+           - 选择一个现有变更
+           - 或者输入新需求名称（自动转为 kebab-case）
+         - 如果没有已有变更，直接要求用户输入新需求名称。
+
+      3. **返回**
+         - 将最终确定的 change（kebab-case）通过输出变量 change 返回。
+         - 同时输出简短确认，如："已选择需求：order-system"。
+
+    allowedTools: [ask_user_question, glob]
+    outputKey: change
+    maxTokens: 256
+    userMessage: 正在确定需求名称...
+
+  - name: choice-step
+    description: 步骤选择器 - 启动时及每完成一个核心步骤后出现
+    inlineCommand: |
+      ## 步骤选择逻辑
+
+      ### 1. 启动模式
+      - 使用 change 变量扫描 openspec/changes/{{change}}/ 目录，自动检测当前进度：
+        - 无文件 → 建议起点: explore
+        - 只有 exploration.md → 建议起点: propose
+        - 有 proposal.md + design.md → 建议起点: modeling
+        - 有 model/*.avdl → 建议起点: generate
+      - 构建菜单：
+        "需求: {{change}}
+        建议起点: {建议步骤}
+
+        使用 `ask_user_question` 让用户请选择执行方式：
+        - start:explore - 手动从探索开始
+        - start:propose - 手动从提案开始
+        - start:modeling - 手动从建模开始
+        - start:generate - 手动从生成开始
+        - auto:full - 自动执行全部步骤
+        - auto:resume - 从建议起点自动执行
+        - end - 结束流程"
+      - 返回 userDecision: 用户选择的值
+
+    allowedTools: [ask_user_question, glob]
+    outputKey: userDecision
+    maxTokens: 512
+    arguments:
+      - name: change
+        type: String
+    userMessage: 正在处理步骤选择...
+
+  # ========== 核心执行 Workers（保持不变） ==========
+
+  - name: matrix-explore
+    description: 探索业务需求并澄清领域概念
+    skillNames: [matrix-explore]
+    outputKey: exploreResult
+    allowedTools: [write_file, ask_user_question, edit_file]
+    maxTokens: 2048
+    arguments:
+      - name: input
+        type: String
+      - name: change
+        type: String
+    userMessage: |
+      请帮助我探索以下业务需求：
+
+      {{input}}
+
+      需求名称：{{change}}
+
+      请逐步澄清业务问题、流程、规则和领域概念。
+      如果用户提供的内容，作为上下文处理。
+
+      输出文件路径：openspec/changes/{{change}}/exploration.md
+
+  - name: matrix-propose
+    description: 根据探索结果创建业务提案和设计文档
+    skillNames: [matrix-propose]
+    outputKey: proposeResult
+    allowedTools: [write_file, ask_user_question, read_file, edit_file]
+    maxTokens: 4096
+    arguments:
+      - name: change
+        type: String
+    userMessage: |
+      根据以下探索结果创建业务提案和设计文档：
+
+      需求名称：{{change}}
+
+      请先读取 openspec/changes/{{change}}/exploration.md 文件获取输入内容。
+
+      请生成完整的 proposal.md 和 design.md 文件。
+
+      proposal.md 输出路径：openspec/changes/{{change}}/proposal.md
+      design.md 输出路径：openspec/changes/{{change}}/design.md
+
+  - name: matrix-modeling
+    description: 根据设计文档生成 AVDL 模型文件
+    skillNames: [matrix-modeling]
+    outputKey: modelingResult
+    allowedTools: [write_file,read_file,check_avdl,edit_file]
+    maxTokens: 4096
+    arguments:
+      - name: change
+        type: String
+    userMessage: |
+      根据以下设计文档生成 AVDL 模型：
+
+      需求名称：{{change}}
+
+      请读取 openspec/changes/{{change}}/design.md 内容进行领域建模，输出 AVDL 模型文件。
+
+      AVDL 文件输出路径：openspec/changes/{{change}}/model/*.avdl
+
+  - name: matrix-generate
+    description: 根据 AVDL 模型生成 Java 代码
+    skillNames: [matrix-generate]
+    outputKey: generateResult
+    allowedTools: [write_file, read_file, glob, edit_file]
+    maxTokens: 4096
+    arguments:
+      - name: change
+        type: String
+    userMessage: |
+      根据以下 AVDL 模型生成 Java 代码：
+
+      需求名称：{{change}}
+
+      请先读取 openspec/changes/{{change}}/model/*.avdl 文件获取输入内容。
+
+      请读取 openspec/changes/{{change}}/model/*.avdl 并生成完整的 Java 代码实现。

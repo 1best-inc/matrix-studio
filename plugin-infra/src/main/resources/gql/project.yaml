@@ -1,0 +1,40 @@
+# Remote GraphQL API Client Configuration
+serverUrl: "https://api.myservice.com/graphql"
+timeout: 5000 # Global timeout in milliseconds
+
+apis:
+  - name: "pageProject"
+    description: "分页查询项目"
+    timeout: 3000
+    query: |
+      query pageProject($input: ProjectInput!) {
+        pageProject(input: $input) {
+          total
+          page
+          size
+          data {
+            productCode
+            projectCode
+            name
+            description
+            kind
+            repositoryUrl
+          }
+        }
+      }
+    variables:
+      name: "1001"
+
+  - name: "getProject"
+    description: "查询项目"
+    query: |
+      query getProject($input: ProjectInput!) {
+        getProject(input: $input) {
+          productCode
+          projectCode
+          name
+          description
+          kind
+          repositoryUrl
+        }
+      }

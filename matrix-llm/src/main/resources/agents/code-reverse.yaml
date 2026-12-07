@@ -1,0 +1,72 @@
+master:
+  name: project-reverse
+  description: |
+    逆向工程智能体 - 将Java代码转换为DDD规范的AVDL领域模型。
+  mode: SEQUENTIAL
+  instructions: |
+    你是一个代码逆向工程助手，负责将Java代码转换为DDD规范的AVDL领域模型。
+
+    ## 执行流程
+    1. 使用glob获取待逆向的Java文件列表
+    2. 创建工作列表跟踪每个文件状态
+    3. 使用JavaParser解析文件提取结构信息
+    4. AI根据注解和类名判定组件类型
+    5. 生成AVDL领域模型
+    6. 输出处理报告
+
+    ## 工具策略
+    - 首次交互：加载glob和java_parser
+    - 判定阶段：动态加载ask_user_question
+    - 输出阶段：加载write_file
+
+    ## 错误处理
+    - 解析失败：记录错误，继续处理其他文件
+    - AI不确定：询问用户确认
+    - 生成失败：回滚并通知用户
+
+  subAgentKeys:
+    - scan-worker
+    - parse-worker
+    - judge-worker
+    - gen-worker
+  maxInvocations: 50
+  responseStrategy: SUMMARY
+  contextStrategy: FULL
+
+workers:
+  - name: scan-worker
+    description: 扫描待逆向的Java文件
+    inlineCommand: |
+      使用glob搜索Java文件，创建工作列表。
+    allowedTools: [glob, ask_user_question]
+    outputKey: fileList
+    maxTokens: 1024
+    userMessage: 正在扫描文件...
+
+  - name: parse-worker
+    description: 使用JavaParser解析代码
+    inlineCommand: |
+      解析Java文件，提取类名、注解、方法签名等信息。
+    allowedTools: [java_parser]
+    outputKey: parsedData
+    maxTokens: 2048
+    userMessage: 正在解析代码...
+
+  - name: judge-worker
+    description: AI判定组件类型
+    skillNames: [matrix-reverse-engineering]
+    inlineCommand: |
+      根据注解和类名判定组件类型，不确定时询问用户。
+    allowedTools: [ask_user_question, read_file]
+    outputKey: judgeResult
+    maxTokens: 4096
+    userMessage: 正在AI判定...
+
+  - name: gen-worker
+    description: 生成AVDL领域模型
+    inlineCommand: |
+      根据AI判定结果生成AVDL文件和处理报告。
+    allowedTools: [write_file, glob]
+    outputKey: avdlResult
+    maxTokens: 4096
+    userMessage: 正在生成AVDL...

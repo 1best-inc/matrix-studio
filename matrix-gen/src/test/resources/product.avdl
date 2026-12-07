@@ -1,0 +1,15 @@
+@namespace("io.matrix.devops.domain")
+protocol ProductTypes {
+
+	// Api聚合根
+	@DomainObject({"domain": "Product", "type" : "AGGREGATE_ROOT"})
+	record Product {
+		string tenantCode;
+		string productCode;
+		string name;
+		string description;
+		string category;
+		int level;
+		map<string> extra;
+	}
+}

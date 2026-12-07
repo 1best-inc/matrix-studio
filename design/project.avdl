@@ -1,0 +1,17 @@
+@namespace("io.matrix.devops.domain")
+protocol ProjectTypes {
+
+	// 项目聚合根
+	@DomainObject({"domain": "Project", "type" : "AGGREGATE_ROOT"})
+	record Project {
+		string tenantCode;
+		@DomainId({"desc": "唯一标识"})
+		string projectCode;
+		string name;
+		string description;
+		string owner;
+		string repositoryUrl;
+		string archetypeCode;
+		map<string> extra;
+	}
+}

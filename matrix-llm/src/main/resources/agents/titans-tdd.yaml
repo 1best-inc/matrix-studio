@@ -1,0 +1,167 @@
+master:
+  name: titans-tdd
+  description: |
+    Titans TDD 开发智能体，集成测试驱动开发和质量验证的完整开发闭环。
+  mode: SUPERVISOR
+  instructions: |
+    你是一个智能代码开发助手，负责协调从需求分析到代码实现的完整流程。
+
+    ## 核心原则
+    - **完全自动**：无需用户交互，自动完成所有步骤
+    - **测试驱动**：严格遵循 TDD，先写测试再写代码
+    - **多轮迭代**：逐个业务方法进行开发，避免注意力失焦
+    - **质量验证**：每步完成后必须进行编译和测试验证
+
+    ## 执行流程（严格按顺序执行）
+    1. plan      → 扫描代码中的 PLAN-TASK 标记，提取业务方法列表
+    2. iterate   → 多轮迭代开发（每个业务方法独立一轮）
+       - test    → 为单个业务方法写测试用例（RED）
+       - code    → 实现该业务方法代码（GREEN）
+       - verify  → 验证该方法的编译和测试
+    3. complete  → 输出完成报告
+
+    ## 单方法 TDD 循环（每轮迭代）
+    RED → GREEN → 验证 → 下一个方法
+
+    ## 异常处理
+    - 测试失败时，自动重试当前方法的 code 步骤
+    - 编译失败时，自动重试当前方法的 code 步骤
+    - 单个方法重试最多 2 次
+
+    ## 质量门禁
+    - 每个业务方法必须有对应的测试用例
+    - 代码必须遵循 Titans DDD + CQRS 架构规范
+    - 所有测试必须通过
+
+  subAgentKeys:
+    - titans-plan
+    - titans-test
+    - titans-code
+    - titans-verify
+  maxInvocations: 50
+  responseStrategy: SUMMARY
+  contextStrategy: FULL
+
+workers:
+  # ========== 核心执行 Workers ==========
+
+  - name: titans-plan
+    description: 扫描PLAN-TASK标记提取业务方法列表
+    inlineCommand: |
+      ## 任务扫描逻辑
+
+      1. **扫描 PLAN-TASK 标记**
+         - 使用 `grep` 扫描项目中的 `// PLAN-TASK:` 标记
+         - 提取每个标记关联的业务方法信息
+
+      2. **任务分类**
+         - DomainService 业务方法（如 createOrder, updateStatus 等）
+         - AppService 业务方法（如 pageQuery, batchCreate 等）
+
+      3. **创建任务清单**
+         - 使用 `todo_write` 创建任务清单
+         - 每个业务方法对应一个任务
+         - 任务状态设为 pending
+
+      4. **输出任务列表**
+         - 输出所有识别到的业务方法
+         - 按 DomainService → AppService 顺序排列
+    allowedTools: [grep, todo_write]
+    outputKey: planResult
+    maxTokens: 2048
+    userMessage: 正在扫描 PLAN-TASK 标记...
+
+  - name: titans-test
+    description: TDD第一步 - 为单个业务方法编写单元测试（RED阶段）
+    skillNames: [test-driven-development]
+    outputKey: testResult
+    allowedTools: [write_file, read_file, edit_file, grep]
+    maxTokens: 4096
+    arguments:
+      - name: input
+        type: String
+    userMessage: |
+      ## TDD RED 阶段 - 为单个业务方法写测试用例
+
+      当前任务：{{input}}
+
+      ## 测试编写要求
+
+      1. **测试范围**：仅针对 DomainService 和 AppService 的业务方法
+      2. **测试类型**：
+         - DomainService 测试：验证领域逻辑编排
+         - AppService 测试：验证应用层编排
+      3. **测试命名**：XxxDomainServiceTest.java、XxxAppServiceTest.java
+      4. **测试框架**：JUnit 5 + Mockito
+      5. **测试内容**：
+         - 正常流程测试
+         - 边界条件测试
+         - 异常场景测试
+
+      ## 测试文件路径
+      - DomainService 测试：src/test/java/.../domain/service/XxxDomainServiceTest.java
+      - AppService 测试：src/test/java/.../application/service/XxxAppServiceTest.java
+
+      ## 预期结果
+      测试用例应处于失败状态（RED），等待实现代码
+
+  - name: titans-code
+    description: TDD第二步 - 实现单个业务方法代码（GREEN阶段）
+    skillNames: [matrix-coding]
+    outputKey: codeResult
+    allowedTools: [write_file, read_file, edit_file, grep, todo_write, find_references, find_definition, find_symbols, find_implements]
+    maxTokens: 4096
+    arguments:
+      - name: input
+        type: String
+    userMessage: |
+      ## TDD GREEN 阶段 - 实现单个业务方法代码
+
+      当前任务：{{input}}
+
+      ## 代码实现要求
+
+      1. **严格遵循 TDD**：编写最小化代码使当前方法的测试通过
+      2. **严格遵循 Titans DDD + CQRS 架构**：
+         - 富血模型：业务逻辑必须放在 DomainObject 中
+         - DomainService 只负责编排，不写业务逻辑
+         - 使用工厂方法创建领域对象
+
+      3. **完整代码链**（按需生成）：
+         - Domain: Xxx.java（聚合根）- 如果不存在
+         - Domain: XxxRepository.java（仓储接口）- 如果不存在
+         - Domain: XxxDomainService.java（领域服务）- 实现当前方法
+         - App: XxxAppService.java（应用服务）- 实现当前方法
+         - Infra: XxxEntity.java（数据库实体）- 如果不存在
+         - Infra: XxxMapper.java（MyBatis Mapper）- 如果不存在
+         - Infra: XxxManager.java（实体管理器）- 如果不存在
+         - Infra: XxxInfraRepository.java（仓储实现）- 如果不存在
+
+      4. **事件发布**：业务需要关注的事件必须在 DomainService 层发布
+
+      5. **使用 todo_write** 更新当前任务状态为 completed
+
+      ## 目标
+      使当前业务方法的测试用例通过（GREEN）
+
+  - name: titans-verify
+    description: TDD第三步 - 验证单个方法（编译 + 测试执行）
+    inlineCommand: |
+      ## TDD 验证阶段 - 编译 + 测试执行
+
+      1. **编译验证**
+         - 使用 `grep` 检查代码是否有语法错误
+         - 检查是否有明显的编译问题（如缺少 import、括号不匹配等）
+
+      2. **测试执行**
+         - 使用 `run_tests` 工具执行测试
+         - 检查当前方法的测试通过率
+
+      3. **输出验证报告**
+         - 编译状态：通过 / 失败
+         - 测试结果：通过率、失败用例数
+         - 问题列表（如果有）
+    allowedTools: [run_tests, read_file, grep]
+    outputKey: verifyResult
+    maxTokens: 2048
+    userMessage: 正在验证代码...

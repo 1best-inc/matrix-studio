@@ -1,0 +1,439 @@
+#import "common.graphqls"
+
+# 查询
+extend type Query {
+    # 分页查询理赔记录
+    pageClaim(input: PageClaimQry!): ClaimPage @connect(url: "spring://claimManager?method=pageClaim($vars.input:PageClaimQry, $ctx.user:User)")
+    # 查询赔付详情
+    findClaim(input: FindClaimQry): Claim @connect(url: "spring://claimManager?method=findClaim($vars.input:FindClaimQry,$ctx.user:User)")
+    # 待处理的索赔授权数量
+    countAuthorization: AuthorizationCount @connect(url: "spring://claimManager?method=countAuthorization($ctx.user:User)")
+    # 赔付信息查询
+    findCompensate(input: FindCompensateQry): Compensate @connect(url: "spring://claimManager?method=findCompensate($vars.input:FindCompensateQry)")
+    # 赔付确认书详情查询
+    findConfirm(input: FindConfirmQry): Confirm @connect(url: "spring://claimManager?method=findConfirm($vars.input:FindConfirmQry)")
+    # 测试异常场景
+    throwEx: Confirm @connect(url: "spring://claimManager?method=throwEx()")
+    # 校验是否支持理赔
+    canCompensate(input: ApplyCompensateQry): Boolean @connect(url: "spring://claimManager?method=canCompensate($vars.input:ApplyCompensateQry)")
+    # 分页查询授权记录
+    pageAuthorization(input: PageAuthorizationQry): AuthorizationPage @connect(url: "spring://claimManager?method=pageAuthorization($vars.input:PageAuthorizationQry)")
+    # 索赔授权书详情查询
+    findAuthorization(input: FindAuthorizationQry): Authorization @connect(url: "spring://claimManager?method=findAuthorization($vars.input:FindAuthorizationQry)")
+}
+
+# 修改
+extend type Mutation {
+    # 创建理赔单
+    createClaim(input: CreateClaimCmd!): Claim @connect(url: "spring://claimManager?method=createClaim($vars.input:CreateClaimCmd)")
+    # 申请理赔
+    applyCompensate(input: CreateCompensateCmd): Compensate @connect(url: "spring://claimManager?method=applyCompensate($vars.input:CreateCompensateCmd)")
+    # 催单
+    remind(input: RemindCompensateCmd): Boolean @connect(url: "spring://claimManager?method=remind($vars.input:RemindCompensateCmd)")
+    # 赔付满意度回访
+    appraise(input: AppraiseCompensateCmd): Rating @connect(url: "spring://claimManager?method=appraise($vars.input:AppraiseCompensateCmd)")
+    # 索赔授权书授权
+    authorize(input: AuthorizeClaimCmd): Boolean @connect(url: "spring://claimManager?method=authorize($vars.input:AuthorizeClaimCmd)")
+}
+
+# 理赔类型
+type Claim {
+    # 唯一 id
+    compensateId: String
+    # 理赔类型
+    claimType: String
+    # 理赔类型描述
+    claimTypeDesc: String
+    # 运单号
+    billCode: String
+    # 提交时间
+    submitTime: String
+    # 处理状态
+    handleState: Int
+    # 赔付标识
+    compensationFlag: Int
+    # 处理进度
+    progressName : String
+    # 处理进度编码
+    progressCode : String
+    # 投诉人电话
+    complainantPhone : String
+
+    complainantName:  String
+
+    # 是否支持催单 0 不支持 1支持
+    isSupportReminder: Int
+    # 回访关联工单号
+    callbackCorrelationBizNo: String
+    # 催单关联的工单号
+    confirmCorrelationBizNo: String
+    # 赔付确认函ID
+    compensateConfirmId: String
+    # 赔付确认书所需参数
+    claimConfirmParam: Confirm
+    # 支持回访时 模板参数
+    claimCallbackResponses: [Rating]
+    # 二级节点处理详情
+    claimHandleActionList: [ClaimNode]
+    # 协同任务列表
+    collabTaskList:[CollabTask]
+    # 处理进度
+    handleProgress:[ClaimProgress]
+    # 回复方式
+    replyWay: String
+}
+
+# 二级节点处理详情
+type ClaimNode {
+    # 二级节点code
+    handleActionCode: String
+    # 二级节点名称
+    handleActionDesc: String
+    # 处理内容
+    content: String
+    # 手机号列表
+    mobileList: [String]
+    # 处理时间
+    gmtCreate: String
+    # 协同任务列表
+    collabTaskList: [CollabTask]
+}
+
+# 投诉进度
+type ClaimProgress{
+    # 投诉进度编码
+    handleProgressCode: String
+    # 投诉进度名称
+    handleProgressDesc: String
+}
+
+# 理赔评价
+type Rating {
+    # 满意度编码
+    ratingId: String
+    # 评分
+    score: Int
+    # 评价内容
+    comment: String
+    # 满意度描述
+    callbackDesc: String
+}
+
+# 理赔确认书
+type Confirm {
+    # 赔付确认函ID
+    compensateConfirmId: String
+    # 运单号
+    billCode: String
+    # 投诉人号码
+    complainantPhone: String
+    # 投诉人名称（赔付人）
+    complainantName: String
+    # 理赔金额
+    lossAmount: Float
+    # 签署状态 0 不同意 1-同意
+    signStatus: Int
+    # 确认函签署时间
+    confirmTime: String
+}
+
+# 理赔授权书
+type Authorization {
+    # 索赔授权书ID
+    claimAuthId: String
+    # 理赔ID
+    compensateId: String
+    # 运单号
+    billCode: String
+    # 理赔类型
+    claimType: String
+    # 理赔类型描述
+    claimTypeDesc: String
+    # 申请时间
+    gmtCreate: String
+    # 授权状态-枚举值：0-待授权；1-已授权；2-不同意授权；3 超时
+    authorizationStatus: Int
+    # 投诉人电话
+    complainantPhone: String
+    # 投诉人名称
+    complainantName: String
+    # 投诉人身份
+    complainantTypeDesc: String
+    # 授权时间
+    confirmTime: String
+    # 发件人电话
+    sendPhone: String
+    # 发件人名称
+    sendName: String
+    # 授权人身份
+    sendTypeDesc: String
+}
+
+# 理赔方案
+type Compensate {
+    # 唯一 id
+    compensateId: String
+    # 理赔类型
+    claimType: String
+    # 理赔类型描述
+    claimTypeDesc: String
+    # 物品名称
+    goodsName: String
+    # 物品特征
+    goodsFeatures: String
+    # 物品品牌/型号
+    goodsBranchAndModel: String
+    # 物品价值金额(元)
+    goodsFee: Float
+    # 物品保价金额（元）
+    vasFee: Float
+    # 问题描述
+    content: String
+    # 发起人姓名
+    customerName: String
+    # 外包装-附件列表
+    outerPackageFileList: [Attachment]
+    # 内包装-附件列表
+    innerPackageFileList: [Attachment]
+    # 有效价值证明-附件列表
+    effectiveValueFileList: [Attachment]
+}
+
+# 文件信息
+type Attachment {
+    # 文件名称
+    fileName: String
+    # 文件大小
+    fileSize: Int
+    # 文件地址
+    fileUrl: String
+    # 文件类型
+    fileType: String
+    # 业务类型
+    busiType: String
+}
+
+# 分页结果
+type ClaimPage implements Pagination {
+    total: Int
+    page: Int
+    size: Int
+    data: [Claim]
+}
+
+# 待处理的索赔授权数量
+type AuthorizationCount {
+    # 待授权数量
+    count: Int
+    # 协同任务列表
+    collabTaskList: [CollabTask]
+}
+
+# 授权理赔记录分页结果
+type AuthorizationPage implements Pagination {
+    total: Int!
+    page: Int
+    size: Int
+    data: [Authorization]
+}
+
+# 查询理赔类型
+type CompensateBizType {
+    # 理赔业务类型列表
+    compensateTypeList: [CompensateType]
+    # 是否需要授权
+    isNeedAuth: Boolean
+}
+
+# 理赔类型详情
+type CompensateType {
+    # 理赔类型编码
+    claimType: String
+    # 理赔类型描述
+    claimTypeDesc: String
+    # 理赔类型说明
+    claimTypeExplain: String
+}
+
+# 输入参数
+input PageClaimQry {
+    # 分页页码
+    page: Int
+    # 分页大小
+    size: Int
+    # 查询时间范围-开始时间
+    beginDate: String
+    # 查询时间范围-结束时间
+    endDate: String
+    # 关键字
+    keyword: String
+    # 处理状态
+    handleState: Int
+    # 理赔类型
+    claimType: String
+}
+
+# 校验是否支持理赔 Input
+input ApplyCompensateQry {
+    # 运单号
+    billCode: String!
+    # 理赔类型
+    claimType: String
+    # 发起方角色
+    customerType: String
+}
+
+# 创建理赔单 Input
+input CreateClaimCmd {
+    # 运单号
+    billCode: String!
+    # 理赔类型
+    claimType: String
+    # 发起人姓名
+    customerName: String
+    # 发起方角色
+    customerType: String
+    # 问题描述
+    content: String!
+    # 附件列表
+    attachmentList: [AttachmentInput]
+}
+
+# 申请理赔 Input
+input CreateCompensateCmd {
+    # 运单号
+    billCode: String!
+    # 物品名称
+    goodsName: String
+    # 物品特征
+    goodsFeatures: String
+    # 物品品牌/型号
+    goodsBranchAndModel: String
+    # 物品价值金额(元)
+    goodsFee: Float
+    # 物品保价金额（元）
+    vasFee: Float
+    # 理赔类型
+    claimType: String
+    # 发起人姓名
+    customerName: String
+    # 发起方角色
+    customerType: String
+    # 问题描述
+    content: String!
+    # 外包装文件列表
+    outerPackageFileList: [AttachmentInput]
+    # 内包装文件列表
+    innerPackageFileList: [AttachmentInput]
+    # 有效价值证明文件列表
+    effectiveValueFileList: [AttachmentInput]!
+    # 是否申请发件人授权
+    isApplySenderAuth: Boolean
+}
+
+# 催单 Input
+input RemindCompensateCmd {
+    # 催单关联的工单号
+    confirmCorrelationBizNo: String!
+}
+
+# 赔付满意度回访 Input
+input AppraiseCompensateCmd {
+    # 理赔ID
+    compensateId: String!
+    # 回访关联工单号
+    callbackCorrelationBizNo: String!
+    # 满意度编码
+    callbackCode: Int!
+    # 备注
+    remark: String
+    # 赔付确认书
+    compensateConfirmDTO: SignCompensateConfirmCmd
+}
+
+# 赔付确认书 Input
+input SignCompensateConfirmCmd {
+    # 运单号
+    billCode: String
+    # 投诉人手机号
+    complainantPhone: String
+    # 投诉人名称
+    complainantName: String
+    # 赔付金额
+    lossAmount: Float
+    # 赔付确认书签署结果 0-不同意 1-同意
+    signStatus: Int
+    # 赔付确认书签署时间
+    confirmTime: String
+}
+
+# 索赔授权书授权 Input
+input AuthorizeClaimCmd {
+    # 索赔授权书ID
+    claimAuthId: String!
+    # 授权结果 1-同意授权；2-不同意授权
+    authorizationStatus: Int!
+}
+
+# 授权理赔记录分页查询 Input
+input PageAuthorizationQry {
+    # 分页页码
+    page: Int
+    # 分页大小
+    size: Int
+    # 查询时间范围-开始时间
+    beginDate: String
+    # 查询时间范围-结束时间
+    endDate: String
+}
+
+# 待处理的索赔授权数量 Input
+input CountAuthorizationQry {
+    collabMobile: String
+}
+
+# 查询理赔类型 Input
+input QueryCompensateBizTypeQry {
+    # 发起方角色
+    customerType: String!
+    # 运单号
+    billCode: String!
+}
+
+# 文件信息 Input
+input AttachmentInput {
+    # 文件名称
+    fileName: String
+    # 文件大小
+    fileSize: Int
+    # 文件地址
+    fileUrl: String
+    # 文件类型
+    fileType: String
+    # 业务类型
+    busiType: String
+}
+
+# 赔付详情查询 Input
+input FindClaimQry {
+    # 理赔ID
+    compensateId: String!
+}
+
+# 赔付信息查询 Input
+input FindCompensateQry {
+    # 理赔ID
+    compensateId: String!
+}
+
+# 赔付确认书详情查询 Input
+input FindConfirmQry {
+    # 赔付确认函ID
+    compensateConfirmId: String!
+}
+
+# 索赔授权书详情查询 Input
+input FindAuthorizationQry {
+    # 索赔授权书ID
+    claimAuthId: String!
+}

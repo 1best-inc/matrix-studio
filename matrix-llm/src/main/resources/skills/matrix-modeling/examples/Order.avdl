@@ -1,0 +1,86 @@
+enum OrderStatus { CREATED, PAID, CANCELED }
+
+@DomainObject({"domain":"Order", "type":"VALUE_OBJECT"})
+record Address {
+  string name;
+  string mobile;
+  string province;
+  string city;
+  string district;
+  string address;
+}
+
+@DomainObject({"domain":"Order", "type":"ENTITY_OBJECT"})
+record OrderLine {
+  @DomainId({"desc": "唯一标识"})
+  string lineCode;
+  @DomainState({"desc": "订单行状态"})
+  OrderStatus status;
+  Address sender;
+  Address receiver;
+  long estimateFee;
+  long estimateWeight;
+}
+
+@DomainObject({"domain":"Order", "type":"AGGREGATE_ROOT"})
+record Order {
+  @DomainId({"desc": "唯一标识"})
+  string orderCode;
+  array<OrderLine> lines;
+  @DomainState({"desc": "订单状态"})
+  OrderStatus status;
+  long gmtCreate;
+  long gmtUpdate;
+}
+
+---
+@namespace("com.example.order.service")
+@DomainService({"domain":"Order"})
+protocol OrderDomainService {
+  @Command({"domain":"Order"})
+  @namespace("com.example.order.command")
+  record CreateOrderCmd {
+    string logisticsBrand;
+    array<OrderLine> lines;
+    long totalAmount;
+  }
+
+  @CommandHandler({"template":"DOMAIN_SERVICE_Command", "desc":"创建订单"})
+  Order createOrder(CreateOrderCmd cmd);
+}
+
+---
+@namespace("com.example.order.service")
+@ApplicationService({"domain":"Order"})
+protocol OrderAppService {
+  @DomainEvent({"domain":"Order"})
+  @namespace("com.example.order.event")
+  record OrderCreatedEvt {
+    string orderCode;
+    string tag;
+    string json;
+  }
+
+  @EventHandler({"desc":"订单创建事件处理"})
+  void handleOrderCreated(OrderCreatedEvt evt);
+}
+
+---
+@namespace("com.example.order.capacity")
+@BizCapacityApi({"name":"订单业务能力"})
+protocol OrderBizCapacity {
+    record PageOrderReq {
+        int type;
+        int page;
+        int size;
+    }
+    
+    record PageOrderResp {
+        array<Order> data;
+        int total;
+        int page;
+        int size;
+    }
+
+    PageOrderResp pageOrder(PageOrderReq req);
+}

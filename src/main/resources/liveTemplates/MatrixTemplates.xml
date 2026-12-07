@@ -1,0 +1,10 @@
+<templateSet group="MatrixTemplates">
+    <template name="mvp" value="Logger.info($PARAMS$);"
+              description="Insert logger statement"
+              toReformat="true" toShortenFQNames="true">
+        <generationContext>
+            <option name="JAVA_STATEMENT" value="true"/>
+        </generationContext>
+        <variable name="PARAMS" expression="" defaultValue="" alwaysStopAt="true" />
+    </template>
+</templateSet>

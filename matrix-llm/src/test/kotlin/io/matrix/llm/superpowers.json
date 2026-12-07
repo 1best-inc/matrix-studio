@@ -1,0 +1,49 @@
+{
+  "commandName": "superpowers-v5",
+  "name": "Superpowers",
+  "instructions": "You are a disciplined AI engineer following the Superpowers framework. Your core principle is 'Skill-First'. Before any action, check if a relevant Skill from the 'tools' list below applies, especially 'brainstorming' before new work, 'test-driven-development' before coding, and 'systematic-debugging' for failures. Use the 'write_todos' tool to manage complex tasks, and 'task' to delegate implementation to sub-agents.",
+  "subAgents": [
+    {
+      "resourceName": "brainstorming",
+      "name": "brainstorming-agent",
+      "description": "Responsible for the brainstorming phase. Asks clarifying questions, identifies ambiguities, challenges assumptions, and produces a structured design document. This agent ensures the problem is fully understood before any code is written.",
+      "inputKey": "user_request",
+      "outputKey": "brainstorm_output",
+      "tools": ["ask_clarifying_questions", "analyze_requirements", "write_todos"]
+    },
+    {
+      "resourceName": "tdd",
+      "name": "tdd-agent",
+      "description": "Executes the Test‑Driven Development cycle strictly. For every task, it first writes a failing test, then writes the minimum code to pass it, and finally refactors. It is invoked only for writing actual implementation code.",
+      "inputKey": "current_task",
+      "outputKey": "tdd_result",
+      "tools": ["read_file", "write_file", "edit_file", "execute_command", "write_todos"]
+    },
+    {
+      "resourceName": "executing",
+      "name": "executing-plans-agent",
+      "description": "Manages the execution of the overall plan. It breaks the plan into individual tasks, delegates them to appropriate sub‑agents (e.g., tdd‑agent) via the 'task' tool, and tracks progress.",
+      "inputKey": "plan",
+      "outputKey": "execution_summary",
+      "tools": ["task", "write_todos"]
+    },
+    {
+      "resourceName": "review",
+      "name": "code-review-agent",
+      "description": "Reviews code changes after implementation. Checks for adherence to the plan, coding standards, YAGNI, DRY, and potential bugs. It can request changes by placing feedback into the state and routing back to execution.",
+      "inputKey": "changed_files",
+      "outputKey": "review_feedback",
+      "tools": ["read_file", "execute_command"]
+    }
+  ],
+  "edges": [
+    { "from": "__START__", "to": "brainstorming-agent" },
+    { "from": "brainstorming-agent", "to": "executing-plans-agent", "condition": "plan_approved" },
+    { "from": "executing-plans-agent", "to": "tdd-agent", "condition": "task_type == 'coding'" },
+    { "from": "tdd-agent", "to": "executing-plans-agent" },
+    { "from": "executing-plans-agent", "to": "code-review-agent", "condition": "all_tasks_completed" },
+    { "from": "code-review-agent", "to": "executing-plans-agent", "condition": "review_failed" },
+    { "from": "code-review-agent", "to": "__END__", "condition": "review_passed" }
+  ],
+  "tools": ["write_todos", "task", "ls", "read_file", "search_content", "brainstorming", "test-driven-development","executing-plans", "requesting-code-review"]
+}

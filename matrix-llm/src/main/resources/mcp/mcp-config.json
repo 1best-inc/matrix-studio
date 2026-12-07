@@ -1,0 +1,20 @@
+{
+  "defaultWorkingDir": "/tmp",
+  "globalEnv": {},
+  "servers": [
+    {
+      "name": "codegraph",
+      "transportType": "STDIO",
+      "command": "codegraph",
+      "args": ["serve", "--mcp"],
+      "workingDir": "${PROJECT_DIR}",
+      "enabled": true,
+      "logEvents": true,
+      "autoStart": true,
+      "startDelayMs": 3000,
+      "healthCheckIntervalMs": 5000,
+      "maxRetries": 3,
+      "restartOnFailure": true
+    }
+  ]
+}

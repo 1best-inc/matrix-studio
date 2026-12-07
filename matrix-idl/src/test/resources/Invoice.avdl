@@ -1,0 +1,692 @@
+@namespace("com.example.invoice.domain")
+
+/**
+ * 发票领域 - 枚举定义
+ */
+
+enum PaymentStatus {
+    PAID,
+    UNPAID
+}
+
+enum WaybillStatus {
+    COMPLETED,
+    SIGNED,
+    IN_TRANSIT,
+    PENDING
+}
+
+enum InvoiceStatus {
+    PENDING_APPLICATION,
+    APPLIED,
+    INVOICING,
+    INVOICED,
+    RED_INVOICED,
+    ABNORMAL
+}
+
+enum EInvoiceStatus {
+    NORMAL,
+    RED_INVOICED
+}
+
+enum TitleType {
+    PERSONAL,
+    ENTERPRISE
+}
+
+enum TitleStatus {
+    NORMAL,
+    DISABLED
+}
+
+enum RedInvoiceStatus {
+    PENDING,
+    PROCESSING,
+    RED_INVOICED,
+    FAILED
+}
+
+enum EmailSendStatus {
+    SENDING,
+    SUCCESS,
+    FAILED
+}
+
+enum EmailTemplateType {
+    ATTACHMENT_ONLY,
+    SUMMARY_ATTACHMENT,
+    DOWNLOAD_LINK
+}
+
+enum RedReason {
+    INFO_ERROR,
+    REFUND,
+    AMOUNT_ADJUSTMENT,
+    OTHER
+}
+
+enum ApplicantType {
+    PERSONAL,
+    ENTERPRISE
+}
+
+/**
+ * 发票领域 - 值对象定义
+ */
+
+@DomainObject({"domain":"Invoice", "type":"VALUE_OBJECT"})
+record Money {
+    @DomainField({"desc":"金额数值", "precision":18, "scale":2})
+    long amount;
+    @DomainField({"desc":"币种", "length":3})
+    string currency;
+}
+
+@DomainObject({"domain":"Invoice", "type":"VALUE_OBJECT"})
+record InvoiceableWaybill {
+    @DomainField({"desc":"运单唯一标识"})
+    string waybillId;
+    @DomainField({"desc":"运单号（用户可见）"})
+    string waybillNumber;
+    @DomainField({"desc":"寄件人姓名"})
+    string senderName;
+    @DomainField({"desc":"收件人姓名"})
+    string recipientName;
+    @DomainField({"desc":"运费金额"})
+    Money shippingAmount;
+    @DomainField({"desc":"签收时间"})
+    long signTime;
+    @DomainState({"desc":"支付状态"})
+    PaymentStatus paymentStatus;
+    @DomainState({"desc":"运单状态"})
+    WaybillStatus waybillStatus;
+    @DomainField({"desc":"可开票截止日期"})
+    long invoiceableDeadline;
+    @DomainField({"desc":"是否可开票（由系统根据规则实时计算）"})
+    boolean canInvoice;
+}
+
+/**
+ * 发票领域 - 聚合根定义
+ */
+
+@DomainObject({"domain":"Invoice", "type":"AGGREGATE_ROOT"})
+record InvoiceHeader {
+    @DomainId({"desc":"抬头唯一标识"})
+    string titleId;
+    @DomainField({"desc":"所属用户ID"})
+    string ownerId;
+    @DomainState({"desc":"抬头类型"})
+    TitleType titleType;
+    @DomainField({"desc":"企业名称（企业抬头时必填）", "nullable":true})
+    string companyName;
+    @DomainField({"desc":"纳税人识别号（企业抬头时必填，格式校验）", "nullable":true})
+    string taxpayerId;
+    @DomainField({"desc":"个人姓名（个人抬头时必填）", "nullable":true})
+    string personalName;
+    @DomainField({"desc":"地址（企业抬头时必填）", "nullable":true})
+    string address;
+    @DomainField({"desc":"电话（企业抬头时必填）", "nullable":true})
+    string phone;
+    @DomainField({"desc":"开户行名称（企业抬头时必填）", "nullable":true})
+    string bankName;
+    @DomainField({"desc":"开户行账号（企业抬头时必填）", "nullable":true})
+    string bankAccount;
+    @DomainField({"desc":"是否默认抬头（每个用户每种类型最多一个默认）"})
+    boolean isDefault;
+    @DomainField({"desc":"是否已被用于开票（系统维护，用于判断能否删除）"})
+    boolean isUsed;
+    @DomainState({"desc":"抬头状态"})
+    TitleStatus status;
+}
+
+@DomainObject({"domain":"Invoice", "type":"AGGREGATE_ROOT"})
+record Invoice {
+    @DomainId({"desc":"申请单唯一标识"})
+    string invoiceId;
+    @DomainField({"desc":"申请人用户ID"})
+    string applicantId;
+    @DomainState({"desc":"申请人类型"})
+    ApplicantType applicantType;
+    @DomainField({"desc":"关联运单列表（至少1笔运单）"})
+    array<InvoiceableWaybill> relatedWaybills;
+    @DomainField({"desc":"发票抬头ID"})
+    string titleId;
+    @DomainField({"desc":"开票总金额（等于所选运单金额之和）"})
+    Money totalAmount;
+    @DomainField({"desc":"税额（由系统根据税率计算）"})
+    Money taxAmount;
+    @DomainState({"desc":"申请状态"})
+    InvoiceStatus status;
+    @DomainField({"desc":"申请提交时间"})
+    long applyTime;
+    @DomainField({"desc":"完成时间（开票成功或失败时记录）", "nullable":true})
+    long completeTime;
+    @DomainField({"desc":"失败原因（开票失败时填写）", "nullable":true})
+    string failureReason;
+}
+
+@DomainObject({"domain":"Invoice", "type":"AGGREGATE_ROOT"})
+record EInvoice {
+    @DomainId({"desc":"发票唯一标识"})
+    string invoiceId;
+    @DomainField({"desc":"发票代码（税局系统返回）"})
+    string invoiceCode;
+    @DomainField({"desc":"发票号码（税局系统返回，唯一）"})
+    string invoiceNumber;
+    @DomainField({"desc":"开票日期（税局系统返回）"})
+    long invoiceDate;
+    @DomainField({"desc":"校验码（税局系统返回，用于验证真伪）"})
+    string checkCode;
+    @DomainField({"desc":"电子发票PDF文件内容（税局系统返回）"})
+    string pdfContent;
+    @DomainField({"desc":"不含税金额"})
+    Money amountWithoutTax;
+    @DomainField({"desc":"税额"})
+    Money taxAmount;
+    @DomainField({"desc":"价税合计（等于不含税金额+税额）"})
+    Money totalAmount;
+    @DomainField({"desc":"关联申请单ID"})
+    string applicationId;
+    @DomainState({"desc":"发票状态"})
+    EInvoiceStatus status;
+}
+
+@DomainObject({"domain":"Invoice", "type":"AGGREGATE_ROOT"})
+record RedInvoiceRequest {
+    @DomainId({"desc":"红冲申请唯一标识"})
+    string requestId;
+    @DomainField({"desc":"原发票ID"})
+    string originalInvoiceId;
+    @DomainState({"desc":"红冲原因"})
+    RedReason redReason;
+    @DomainField({"desc":"红冲原因描述"})
+    string redReasonDesc;
+    @DomainField({"desc":"红冲金额（不得超过原发票金额）"})
+    Money redAmount;
+    @DomainField({"desc":"重开申请单ID（红冲成功后生成）", "nullable":true})
+    string newApplicationId;
+    @DomainField({"desc":"申请时间"})
+    long requestTime;
+    @DomainState({"desc":"红冲状态"})
+    RedInvoiceStatus status;
+}
+
+@DomainObject({"domain":"Invoice", "type":"AGGREGATE_ROOT"})
+record EmailSendLog {
+    @DomainId({"desc":"发送记录唯一标识"})
+    string logId;
+    @DomainField({"desc":"关联发票ID"})
+    string invoiceId;
+    @DomainField({"desc":"收件邮箱（邮箱格式校验）"})
+    string recipientEmail;
+    @DomainState({"desc":"邮件模板类型"})
+    EmailTemplateType emailTemplateType;
+    @DomainField({"desc":"发送时间"})
+    long sendTime;
+    @DomainState({"desc":"发送状态"})
+    EmailSendStatus sendStatus;
+    @DomainField({"desc":"失败原因（发送失败时记录）", "nullable":true})
+    string failureReason;
+    @DomainField({"desc":"累计发送次数（默认1，重新发送时累加）"})
+    int sendCount;
+}
+
+@DomainObject({"domain":"Invoice", "type":"AGGREGATE_ROOT"})
+record InvoiceHistory {
+    @DomainId({"desc":"历史记录唯一标识"})
+    string historyId;
+    @DomainField({"desc":"所属用户ID"})
+    string userId;
+    @DomainField({"desc":"关联发票ID"})
+    string invoiceId;
+    @DomainField({"desc":"关联申请单ID"})
+    string applicationId;
+    @DomainField({"desc":"发票摘要信息（包含发票代码、号码、金额等关键信息）"})
+    string invoiceSummary;
+    @DomainState({"desc":"开票状态"})
+    InvoiceStatus status;
+    @DomainField({"desc":"开具时间"})
+    long issueTime;
+    @DomainField({"desc":"累计下载次数"})
+    int downloadCount;
+    @DomainField({"desc":"最后下载时间", "nullable":true})
+    long lastDownloadTime;
+}
+
+---
+
+@namespace("com.example.invoice.service")
+@DomainService({"domain":"Invoice"})
+protocol InvoiceDomainService {
+
+    @Command({"domain":"Invoice", "desc":"创建发票申请命令"})
+    @namespace("com.example.invoice.command")
+    record CreateInvoiceCmd {
+        string applicantId;
+        ApplicantType applicantType;
+        array<string> waybillIds;
+        string titleId;
+        Money totalAmount;
+    }
+
+    @Command({"domain":"Invoice", "desc":"提交开票申请命令"})
+    @namespace("com.example.invoice.command")
+    record SubmitInvoiceCmd {
+        string invoiceId;
+    }
+
+    @Command({"domain":"Invoice", "desc":"取消开票申请命令"})
+    @namespace("com.example.invoice.command")
+    record CancelInvoiceCmd {
+        string invoiceId;
+        string reason;
+    }
+
+    @Command({"domain":"Invoice", "desc":"创建红冲申请命令"})
+    @namespace("com.example.invoice.command")
+    record CreateRedInvoiceCmd {
+        string originalInvoiceId;
+        RedReason redReason;
+        string redReasonDesc;
+        Money redAmount;
+    }
+
+    @Command({"domain":"Invoice", "desc":"重新发送邮件命令"})
+    @namespace("com.example.invoice.command")
+    record ResendEmailCmd {
+        string invoiceId;
+        string recipientEmail;
+        EmailTemplateType emailTemplateType;
+    }
+
+    @Command({"domain":"Invoice", "desc":"创建发票抬头命令"})
+    @namespace("com.example.invoice.command")
+    record CreateInvoiceHeaderCmd {
+        string ownerId;
+        TitleType titleType;
+        string companyName;
+        string taxpayerId;
+        string personalName;
+        string address;
+        string phone;
+        string bankName;
+        string bankAccount;
+        boolean isDefault;
+    }
+
+    @Command({"domain":"Invoice", "desc":"更新发票抬头命令"})
+    @namespace("com.example.invoice.command")
+    record UpdateInvoiceHeaderCmd {
+        string titleId;
+        string companyName;
+        string taxpayerId;
+        string personalName;
+        string address;
+        string phone;
+        string bankName;
+        string bankAccount;
+        boolean isDefault;
+    }
+
+    @Command({"domain":"Invoice", "desc":"停用发票抬头命令"})
+    @namespace("com.example.invoice.command")
+    record DisableInvoiceHeaderCmd {
+        string titleId;
+    }
+
+    @DomainEvent({"domain":"Invoice", "desc":"发票创建事件"})
+    @namespace("com.example.invoice.event")
+    record InvoiceCreatedEvt {
+        string invoiceId;
+        string applicantId;
+        Money totalAmount;
+    }
+
+    @DomainEvent({"domain":"Invoice", "desc":"发票已提交事件"})
+    @namespace("com.example.invoice.event")
+    record InvoiceSubmittedEvt {
+        string invoiceId;
+        string titleId;
+        Money totalAmount;
+    }
+
+    @DomainEvent({"domain":"Invoice", "desc":"发票已开票事件"})
+    @namespace("com.example.invoice.event")
+    record InvoiceInvoicedEvt {
+        string invoiceId;
+        string einvoiceId;
+        string invoiceCode;
+        string invoiceNumber;
+    }
+
+    @DomainEvent({"domain":"Invoice", "desc":"发票异常事件"})
+    @namespace("com.example.invoice.event")
+    record InvoiceAbnormalEvt {
+        string invoiceId;
+        string failureReason;
+    }
+
+    @DomainEvent({"domain":"Invoice", "desc":"发票已红冲事件"})
+    @namespace("com.example.invoice.event")
+    record InvoiceRedInvoicedEvt {
+        string invoiceId;
+        string redInvoiceRequestId;
+    }
+
+    @DomainEvent({"domain":"Invoice", "desc":"红冲完成事件"})
+    @namespace("com.example.invoice.event")
+    record RedInvoiceCompletedEvt {
+        string requestId;
+        string newApplicationId;
+    }
+
+    @DomainEvent({"domain":"Invoice", "desc":"邮件发送完成事件"})
+    @namespace("com.example.invoice.event")
+    record EmailSentEvt {
+        string logId;
+        string invoiceId;
+        EmailSendStatus sendStatus;
+    }
+
+    @CommandHandler({"name":"createInvoice", "desc":"创建发票申请（含运单校验、抬头校验）"})
+    Invoice createInvoice(CreateInvoiceCmd cmd);
+
+    @CommandHandler({"name":"submitInvoice", "desc":"提交开票申请至税局"})
+    @Transition({"fromState":"PENDING_APPLICATION", "toState":"APPLIED", "desc":"提交开票申请"})
+    Invoice submitInvoice(SubmitInvoiceCmd cmd);
+
+    @CommandHandler({"name":"cancelInvoice", "desc":"取消开票申请"})
+    Invoice cancelInvoice(CancelInvoiceCmd cmd);
+
+    @CommandHandler({"name":"createRedInvoice", "desc":"创建红冲申请（含有效期、金额校验）"})
+    RedInvoiceRequest createRedInvoice(CreateRedInvoiceCmd cmd);
+
+    @CommandHandler({"name":"resendEmail", "desc":"重新发送发票邮件"})
+    EmailSendLog resendEmail(ResendEmailCmd cmd);
+
+    @CommandHandler({"name":"createInvoiceHeader", "desc":"创建发票抬头（含类型校验）"})
+    InvoiceHeader createInvoiceHeader(CreateInvoiceHeaderCmd cmd);
+
+    @CommandHandler({"name":"updateInvoiceHeader", "desc":"更新发票抬头信息"})
+    InvoiceHeader updateInvoiceHeader(UpdateInvoiceHeaderCmd cmd);
+
+    @CommandHandler({"name":"disableInvoiceHeader", "desc":"停用发票抬头（替代删除，保护已使用抬头）"})
+    InvoiceHeader disableInvoiceHeader(DisableInvoiceHeaderCmd cmd);
+
+    @DomainMethod({"name":"processTaxInvoice", "desc":"处理税局开票结果回调"})
+    @Transition({"fromState":"INVOICING", "toState":"INVOICED", "desc":"开票成功状态转换"})
+    Invoice processTaxInvoice(string invoiceId, EInvoice einvoice);
+
+    @DomainMethod({"name":"handleInvoiceAbnormal", "desc":"处理开票异常"})
+    @Transition({"fromState":"INVOICING", "toState":"ABNORMAL", "desc":"开票异常状态转换"})
+    Invoice handleInvoiceAbnormal(string invoiceId, string failureReason);
+}
+
+---
+
+@namespace("com.example.invoice.service")
+@ApplicationService({"domain":"Invoice"})
+protocol InvoiceAppService {
+
+    @Query({"domain":"Invoice", "desc":"分页查询可开票运单查询"})
+    @namespace("com.example.invoice.query")
+    record PageInvoiceableWaybillQry {
+        string applicantId;
+        int page;
+        int size;
+    }
+
+    @Query({"domain":"Invoice", "desc":"分页查询开票历史查询"})
+    @namespace("com.example.invoice.query")
+    record PageInvoiceHistoryQry {
+        string userId;
+        int page;
+        int size;
+    }
+
+    @Query({"domain":"Invoice", "desc":"查询发票详情查询"})
+    @namespace("com.example.invoice.query")
+    record FindInvoiceDetailQry {
+        string invoiceId;
+    }
+
+    @Query({"domain":"Invoice", "desc":"查询发票抬头列表查询"})
+    @namespace("com.example.invoice.query")
+    record ListInvoiceHeaderQry {
+        string ownerId;
+        TitleType titleType;
+    }
+
+    @Query({"domain":"Invoice", "desc":"查询可开票运单详情查询"})
+    @namespace("com.example.invoice.query")
+    record FindInvoiceableWaybillQry {
+        array<string> waybillIds;
+    }
+
+    @QueryHandler({"name":"pageInvoiceableWaybill", "desc":"分页查询当前用户可开票运单列表"})
+    array<InvoiceableWaybill> pageInvoiceableWaybill(PageInvoiceableWaybillQry qry);
+
+    @QueryHandler({"name":"pageInvoiceHistory", "desc":"分页查询用户开票历史记录"})
+    array<InvoiceHistory> pageInvoiceHistory(PageInvoiceHistoryQry qry);
+
+    @QueryHandler({"name":"findInvoiceDetail", "desc":"查询发票完整详情"})
+    Invoice findInvoiceDetail(FindInvoiceDetailQry qry);
+
+    @QueryHandler({"name":"listInvoiceHeader", "desc":"查询用户发票抬头列表"})
+    array<InvoiceHeader> listInvoiceHeader(ListInvoiceHeaderQry qry);
+
+    @QueryHandler({"name":"findInvoiceableWaybill", "desc":"查询指定运单的可开票信息"})
+    array<InvoiceableWaybill> findInvoiceableWaybill(FindInvoiceableWaybillQry qry);
+
+    @EventHandler({"desc":"发票创建后更新历史记录"})
+    void handleInvoiceCreated(InvoiceCreatedEvt evt);
+
+    @EventHandler({"desc":"发票开票成功后更新历史和相关记录"})
+    void handleInvoiceInvoiced(InvoiceInvoicedEvt evt);
+
+    @EventHandler({"desc":"发票异常后通知用户"})
+    void handleInvoiceAbnormal(InvoiceAbnormalEvt evt);
+}
+
+---
+
+@namespace("com.example.invoice.capacity")
+@BizCapacityApi({"name":"发票业务能力"})
+protocol InvoiceBizCapacity {
+
+    /**
+     * 可开票运单查询
+     */
+    record PageInvoiceableWaybillReq {
+        string applicantId;
+        int page;
+        int size;
+    }
+
+    record PageInvoiceableWaybillResp {
+        array<InvoiceableWaybill> data;
+        int total;
+        int page;
+        int size;
+    }
+
+    @ApiQuery({"name":"分页查询可开票运单"})
+    @ApiConnect({"target":"InvoiceAppService.pageInvoiceableWaybill"})
+    PageInvoiceableWaybillResp pageInvoiceableWaybill(PageInvoiceableWaybillReq req);
+
+    /**
+     * 创建发票申请
+     */
+    record CreateInvoiceReq {
+        string applicantId;
+        ApplicantType applicantType;
+        array<string> waybillIds;
+        string titleId;
+    }
+
+    record CreateInvoiceResp {
+        Invoice invoice;
+    }
+
+    @ApiMutation({"name":"创建发票申请"})
+    @ApiConnect({"target":"InvoiceDomainService.createInvoice"})
+    CreateInvoiceResp createInvoice(CreateInvoiceReq req);
+
+    /**
+     * 提交开票申请
+     */
+    record SubmitInvoiceReq {
+        string invoiceId;
+    }
+
+    record SubmitInvoiceResp {
+        Invoice invoice;
+    }
+
+    @ApiMutation({"name":"提交开票申请"})
+    @ApiConnect({"target":"InvoiceDomainService.submitInvoice"})
+    SubmitInvoiceResp submitInvoice(SubmitInvoiceReq req);
+
+    /**
+     * 开票历史查询
+     */
+    record PageInvoiceHistoryReq {
+        string userId;
+        int page;
+        int size;
+    }
+
+    record PageInvoiceHistoryResp {
+        array<InvoiceHistory> data;
+        int total;
+        int page;
+        int size;
+    }
+
+    @ApiQuery({"name":"分页查询开票历史"})
+    @ApiConnect({"target":"InvoiceAppService.pageInvoiceHistory"})
+    PageInvoiceHistoryResp pageInvoiceHistory(PageInvoiceHistoryReq req);
+
+    /**
+     * 创建红冲申请
+     */
+    record CreateRedInvoiceReq {
+        string originalInvoiceId;
+        RedReason redReason;
+        string redReasonDesc;
+        Money redAmount;
+    }
+
+    record CreateRedInvoiceResp {
+        RedInvoiceRequest redInvoiceRequest;
+    }
+
+    @ApiMutation({"name":"创建红冲申请"})
+    @ApiConnect({"target":"InvoiceDomainService.createRedInvoice"})
+    CreateRedInvoiceResp createRedInvoice(CreateRedInvoiceReq req);
+
+    /**
+     * 重新发送发票邮件
+     */
+    record ResendEmailReq {
+        string invoiceId;
+        string recipientEmail;
+        EmailTemplateType emailTemplateType;
+    }
+
+    record ResendEmailResp {
+        EmailSendLog emailSendLog;
+    }
+
+    @ApiMutation({"name":"重新发送发票邮件"})
+    @ApiConnect({"target":"InvoiceDomainService.resendEmail"})
+    ResendEmailResp resendEmail(ResendEmailReq req);
+
+    /**
+     * 发票抬头管理
+     */
+    record ListInvoiceHeaderReq {
+        string ownerId;
+        TitleType titleType;
+    }
+
+    record ListInvoiceHeaderResp {
+        array<InvoiceHeader> data;
+    }
+
+    @ApiQuery({"name":"查询发票抬头列表"})
+    @ApiConnect({"target":"InvoiceAppService.listInvoiceHeader"})
+    ListInvoiceHeaderResp listInvoiceHeader(ListInvoiceHeaderReq req);
+
+    record CreateInvoiceHeaderReq {
+        string ownerId;
+        TitleType titleType;
+        string companyName;
+        string taxpayerId;
+        string personalName;
+        string address;
+        string phone;
+        string bankName;
+        string bankAccount;
+        boolean isDefault;
+    }
+
+    record CreateInvoiceHeaderResp {
+        InvoiceHeader invoiceHeader;
+    }
+
+    @ApiMutation({"name":"创建发票抬头"})
+    @ApiConnect({"target":"InvoiceDomainService.createInvoiceHeader"})
+    CreateInvoiceHeaderResp createInvoiceHeader(CreateInvoiceHeaderReq req);
+
+    record UpdateInvoiceHeaderReq {
+        string titleId;
+        string companyName;
+        string taxpayerId;
+        string personalName;
+        string address;
+        string phone;
+        string bankName;
+        string bankAccount;
+        boolean isDefault;
+    }
+
+    record UpdateInvoiceHeaderResp {
+        InvoiceHeader invoiceHeader;
+    }
+
+    @ApiMutation({"name":"更新发票抬头"})
+    @ApiConnect({"target":"InvoiceDomainService.updateInvoiceHeader"})
+    UpdateInvoiceHeaderResp updateInvoiceHeader(UpdateInvoiceHeaderReq req);
+
+    record DisableInvoiceHeaderReq {
+        string titleId;
+    }
+
+    @ApiMutation({"name":"停用发票抬头"})
+    @ApiConnect({"target":"InvoiceDomainService.disableInvoiceHeader"})
+    void disableInvoiceHeader(DisableInvoiceHeaderReq req);
+
+    /**
+     * 发票详情查询（1+N 动态编排示例）
+     */
+    record FindInvoiceDetailReq {
+        string invoiceId;
+    }
+
+    record FindInvoiceDetailResp {
+        Invoice invoice;
+        @ApiConnect({"target":"EInvoiceService.findByApplicationId"})
+        EInvoice einvoice;
+        @ApiConnect({"target":"RedInvoiceRequestService.findByOriginalInvoiceId"})
+        array<RedInvoiceRequest> redInvoiceRequests;
+        @ApiConnect({"target":"EmailSendLogService.findByInvoiceId"})
+        array<EmailSendLog> emailSendLogs;
+    }
+
+    @ApiQuery({"name":"查询发票完整详情（含电子发票、红冲记录、邮件发送记录）"})
+    @ApiConnect({"target":"InvoiceAppService.findInvoiceDetail"})
+    FindInvoiceDetailResp findInvoiceDetail(FindInvoiceDetailReq req);
+}

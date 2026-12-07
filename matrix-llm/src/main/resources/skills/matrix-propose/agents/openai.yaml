@@ -1,0 +1,6 @@
+display_name: "业务提案"
+short_description: "创建业务提案和设计文档"
+default_prompt: "使用 matrix-propose 创建业务提案：[描述您的业务需求]"
+description: |
+  业务提案技能，使用纯业务语言创建变更提案和设计文档。
+  专注于业务层面，不涉及任何技术实现细节。

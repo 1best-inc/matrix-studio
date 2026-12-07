@@ -1,0 +1,6 @@
+display_name: "业务探索"
+short_description: "深入理解业务需求，澄清领域概念"
+default_prompt: "使用 matrix-explore 探索业务需求：[描述您的业务问题]"
+description: |
+  业务需求探索技能，帮助您深入理解业务问题、澄清需求、完善领域概念。
+  专注于业务层面，不涉及任何技术实现细节。

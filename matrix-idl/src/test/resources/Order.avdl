@@ -1,0 +1,45 @@
+@namespace("com.matrix.order.domain")
+protocol OrderTypes {
+	// 订单状态枚举
+	enum OrderStatus {
+		PENDING,
+		CONFIRMED,
+		SHIPPED,
+		DELIVERED,
+		CANCELLED
+	}
+
+	// 金额值对象
+	// 正确做法：在类型定义处添加注解
+	@DomainObject({"domain": "Order", "type" : "VALUE_OBJECT"})
+	record Money {
+		string amount;
+		string currency = "CNY";
+	}
+
+	// 订单聚合根
+	@DomainObject({"domain": "Order", "type" : "AGGREGATE_ROOT"})
+	record Order {
+		@DomainId({"desc": "订单唯一标识"})
+		string orderId;
+		string customerId;
+		OrderStatus status = "PENDING";
+		array<OrderItem> items;
+		Money totalAmount;
+        @java-class("java.util.Date")
+		long createdAt;
+        @java-class("java.util.Date")
+		long updatedAt;
+	}
+
+	// 订单项值对象
+	@DomainObject({"domain": "Order", "type" : "ENTITY_OBJECT"})
+	record OrderItem {
+		@DomainId({"desc": "订单唯一标识"})
+		string productId;
+		string productName;
+		int quantity;
+		Money unitPrice;
+		Money subtotal;
+	}
+}

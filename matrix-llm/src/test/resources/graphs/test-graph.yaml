@@ -1,0 +1,16 @@
+commandName: test-graph
+name: Test Graph
+instructions: Test graph instructions
+subAgents:
+  - resourceName: hello
+    name: test-agent
+    description: test-description
+    inputKey: input
+    outputKey: output
+    tools: []
+edges:
+  - from: __START__
+    to: test-agent
+  - from: test-agent
+    to: __END__
+tools: []

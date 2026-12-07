@@ -1,0 +1,14 @@
+method_ctx=io.matrix.ide.plugin.tool.MethodContextTool
+list_files=io.matrix.ide.plugin.tool.ListFilesTool
+run_tests=io.matrix.ide.plugin.tool.RunTestsTool
+search_files=io.matrix.ide.plugin.tool.SearchFilesTool
+find_symbols=io.matrix.ide.plugin.tool.psi.FindSymbolsTool
+find_doc_symbols=io.matrix.ide.plugin.tool.psi.FindDocSymbolsTool
+find_implements=io.matrix.ide.plugin.tool.psi.FindImplementsTool
+find_references=io.matrix.ide.plugin.tool.psi.FindReferencesTool
+find_definition=io.matrix.ide.plugin.tool.psi.FindDefinitionTool
+read_file:90=io.matrix.ide.plugin.tool.FileReadTool
+edit_file:90=io.matrix.ide.plugin.tool.FileEditTool
+write_file:90=io.matrix.ide.plugin.tool.FileWriteTool
+check_avdl=io.matrix.ide.plugin.tool.CheckAvdlTool
+gen_by_avdl=io.matrix.ide.plugin.tool.GenByAvdlTool

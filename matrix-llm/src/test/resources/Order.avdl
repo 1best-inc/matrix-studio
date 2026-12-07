@@ -1,0 +1,588 @@
+namespace com.zto.gsd.order.domain;
+
+@DomainObject({"domain":"Order", "type":"VALUE_OBJECT"})
+record Appoint {
+    // 预约类型
+    int type;
+    // 开始时间（毫秒时间戳）
+    long begin;
+    // 结束时间（毫秒时间戳）
+    long end;
+}
+
+@DomainObject({"domain":"Order", "type":"VALUE_OBJECT"})
+record Cargo {
+    // 货物品名
+    string name;
+    // 货物类目
+    string category;
+    // 货物材质
+    string material;
+    // 尺寸（文本描述）
+    string size;
+    // 重量（克）
+    long weight;
+    // 件数
+    int quantity;
+    // 备注
+    string remark;
+    // 长（厘米）
+    int length;
+    // 宽（厘米）
+    int width;
+    // 高（厘米）
+    int height;
+}
+
+@DomainObject({"domain":"Order", "type":"VALUE_OBJECT"})
+record CustomerAddress {
+    // 姓名
+    string name;
+    // 手机号
+    string mobile;
+    // 省
+    string province;
+    // 省ID
+    string provinceId;
+    // 市
+    string city;
+    // 市ID
+    string cityId;
+    // 区/县
+    string district;
+    // 区/县ID
+    string districtId;
+    // 详细地址
+    string address;
+}
+
+@DomainObject({"domain":"Order", "type":"ENTITY_OBJECT"})
+record Fulfillment {
+    // 租户编码
+    string tenantCode;
+    // 履约单号
+    string fulfillmentCode;
+    // 供应商编码
+    string supplierCode;
+    // 订单号
+    string orderCode;
+    // 订单行号
+    string orderLineCode;
+    // 物流品牌
+    string brand;
+    // 供应商订单号
+    string supplierOrderCode;
+    // 供应商物流订单号
+    string logisticsOrderCode;
+    // 运单号
+    string billCode;
+    // 运单状态
+    string billStatus;
+    // 二维码
+    string qrCode;
+    // 核销码
+    string verifyCode;
+    // 指派网点编码
+    string assignSiteCode;
+    // 指派网点名称
+    string assignSiteName;
+    // 指派业务员编码
+    string assignCourierCode;
+    // 指派业务员手机
+    string assignCourierMobile;
+    // 指派业务员姓名
+    string assignCourierName;
+    // 寄件人地址
+    CustomerAddress sender;
+    // 收件人地址
+    CustomerAddress receiver;
+    // 货物信息
+    Cargo cargo;
+    // 履约进度
+    string progress;
+    // 实际重量（克）
+    long actualWeight;
+    // 揽收时间（毫秒时间戳）
+    long gmtPickup;
+}
+
+@DomainObject({"domain":"Order", "type":"ENTITY_OBJECT"})
+record OrderLine {
+    // 租户编码
+    string tenantCode;
+    // 订单号
+    string orderCode;
+    // 产品编码
+    string productCode;
+    // 用户编码
+    string userCode;
+    // 订单行号
+    string lineCode;
+    // 物流品牌
+    string brand;
+    // 订单状态
+    string orderStatus;
+    // 发件人地址
+    CustomerAddress sender;
+    // 收件人地址
+    CustomerAddress receiver;
+    // 货物信息
+    Cargo cargo;
+    // 预约信息
+    Appoint appoint;
+    // 运单号
+    string billCode;
+    // 核销码
+    string verifyCode;
+    // 预估运费（分）
+    long estimateFee;
+    // 预估重量（克）
+    long estimateWeight;
+    // 实际重量（克）
+    long actualWeight;
+    // 实际运费（分）
+    long actualFee;
+    // 推广码
+    string promotionCode;
+    // 备注
+    string remark;
+    // 取消原因
+    string cancelReason;
+    // 取消备注
+    string cancelRemark;
+    // 取消类型
+    string cancelType;
+    // 修改次数
+    int modifyTimes;
+    // 是否修改预约时间
+    boolean modifyPreDate;
+    // 子原因
+    string subReason;
+    // 子备注
+    string subRemark;
+}
+
+@DomainObject({"domain":"Order", "type":"AGGREGATE_ROOT"})
+record Order {
+    // 租户编码
+    string tenantCode;
+    // 订单号
+    string orderCode;
+    // 用户编码
+    string userCode;
+    // 渠道编码
+    string channelCode;
+    // 订单总金额（分）
+    long totalAmount;
+    // 订单行列表
+    array<OrderLine> lines;
+    // 创建时间（毫秒时间戳）
+    long gmtCreate;
+    // 更新时间（毫秒时间戳）
+    long gmtUpdate;
+}
+
+@DomainObject({"domain":"Order", "type":"VALUE_OBJECT"})
+record TrackingDesc {
+    // 描述类型
+    string type;
+    // 描述值
+    string value;
+}
+
+@DomainObject({"domain":"Order", "type":"VALUE_OBJECT"})
+record SubTracking {
+    // 轨迹类型码
+    string traceTypeCode;
+    // 轨迹类型描述
+    string traceTypeDesc;
+    // 轨迹场景码
+    string traceSceneCode;
+    // 轨迹时间（毫秒时间戳）
+    long traceTime;
+    // 轨迹扫描类型
+    string traceScanType;
+    // 业务员编码
+    string traceCourierCode;
+    // 业务员姓名
+    string traceCourierName;
+    // 业务员电话
+    string traceCourierPhone;
+    // 网点编码
+    string traceSiteCode;
+    // 网点名称
+    string traceSiteName;
+    // 是否第三方轨迹（国际）0：第三方，1：非第三方
+    int tpTrack;
+    // 时区
+    string timeZone;
+    // 轨迹描述列表
+    array<TrackingDesc> traceDesc;
+    // 子轨迹列表
+    array<SubTracking> subTrace;
+    // 原始描述
+    string originalDesc;
+}
+
+@DomainObject({"domain":"Order", "type":"VALUE_OBJECT"})
+record Tracking {
+    // 租户编码
+    string tenantCode;
+    // 运单号
+    string billCode;
+    // 轨迹类型码
+    string traceTypeCode;
+    // 轨迹类型描述
+    string traceTypeDesc;
+    // 轨迹列表
+    array<SubTracking> traces;
+}
+
+---
+@namespace("com.zto.gsd.order.service")
+@DomainService({"domain":"Order"})
+protocol OrderDomainService {
+    @Command({"domain":"Order"})
+    @namespace("com.zto.gsd.order.command")
+    record CreateOrderLineCmd {
+        // 物流品牌编码
+        string logisticsBrandCode;
+        // 产品编码
+        string productCode;
+        // 订单类型
+        int orderType;
+        // 预约开始时间（毫秒）
+        long appointBegin;
+        // 预约结束时间（毫秒）
+        long appointEnd;
+        // 发件人地址
+        CustomerAddress sender;
+        // 收件人地址
+        CustomerAddress receiver;
+        // 货物信息
+        Cargo cargo;
+        // 推广码
+        string promotionCode;
+        // 预估运费（分）
+        long estimateFee;
+    }
+
+    @Command({"domain":"Order"})
+    @namespace("com.zto.gsd.order.command")
+    record CreateOrderCmd {
+        // 物流品牌
+        string logisticsBrand;
+        // 渠道编码
+        string channel;
+        // 订单总金额（分）
+        long totalAmount;
+        // 订单行
+        array<CreateOrderLineCmd> lines;
+        // 备注
+        string remark;
+        // 支付方式
+        string payMethod;
+    }
+
+    @Command({"domain":"Order"})
+    @namespace("com.zto.gsd.order.command")
+    record UpdateOrderLineCmd {
+        // 订单行号
+        string orderLineCode;
+        // 物流品牌编码
+        string logisticsBrandCode;
+        // 产品编码
+        string productCode;
+        // 订单类型
+        int orderType;
+        // 预约开始时间（毫秒）
+        long appointBegin;
+        // 预约结束时间（毫秒）
+        long appointEnd;
+        // 发件人
+        CustomerAddress sender;
+        // 收件人
+        CustomerAddress receiver;
+        // 货物信息
+        Cargo cargo;
+        // 推广码
+        string promotionCode;
+        // 预估运费（分）
+        long estimateFee;
+    }
+
+    @Command({"domain":"Order"})
+    @namespace("com.zto.gsd.order.command")
+    record UpdateOrderCmd {
+        // 订单号
+        string orderCode;
+        // 订单行
+        array<UpdateOrderLineCmd> lines;
+        // 备注
+        string remark;
+    }
+
+    @Command({"domain":"Order"})
+    @namespace("com.zto.gsd.order.command")
+    record CancelOrderLineCmd {
+        // 订单行号
+        string orderLineCode;
+        // 取消主因
+        string reason;
+        // 取消备注
+        string remark;
+        // 取消次因
+        string subReason;
+        // 次因说明
+        string subRemark;
+        // 是否物流方取消
+        boolean cancelByLogistics;
+    }
+
+    @Command({"domain":"Order"})
+    @namespace("com.zto.gsd.order.command")
+    record CancelOrderCmd {
+        // 取消主因
+        string reason;
+        // 取消备注
+        string remark;
+        // 取消次因
+        string subReason;
+        // 次因说明
+        string subRemark;
+        // 取消的订单行
+        array<CancelOrderLineCmd> lines;
+    }
+
+    @Command({"domain":"Order"})
+    @namespace("com.zto.gsd.order.command")
+    record FulfillmentVO {
+        // 租户编码
+        string tenantCode;
+        // 履约单号
+        string fulfillmentCode;
+        // 供应商编码
+        string supplierCode;
+        // 订单号
+        string orderCode;
+        // 订单行号
+        string orderLineCode;
+        // 物流品牌
+        string brand;
+        // 供应商订单号
+        string supplierOrderCode;
+        // 供应商物流订单号
+        string logisticsOrderCode;
+        // 运单号
+        string billCode;
+        // 运单状态
+        string billStatus;
+        // 二维码
+        string qrCode;
+        // 核销码
+        string verifyCode;
+        // 指派网点编码
+        string assignSiteCode;
+        // 指派网点名称
+        string assignSiteName;
+        // 指派业务员编码
+        string assignCourierCode;
+        // 指派业务员手机
+        string assignCourierMobile;
+        // 指派业务员姓名
+        string assignCourierName;
+        // 寄件人
+        CustomerAddress sender;
+        // 收件人
+        CustomerAddress receiver;
+        // 货物信息
+        Cargo cargo;
+        // 履约进度
+        string progress;
+        // 实际重量（克）
+        long actualWeight;
+        // 揽收时间（毫秒）
+        long gmtPickup;
+    }
+
+    @Command({"domain":"Order"})
+    @namespace("com.zto.gsd.order.command")
+    record FulfillOrderCmd {
+        // 履约动作
+        string action;
+        // 履约信息
+        FulfillmentVO fulfillment;
+    }
+
+    @Command({"domain":"Order"})
+    @namespace("com.zto.gsd.order.command")
+    record NotifyPaymentCmd {
+        // 支付单号
+        string paymentCode;
+    }
+
+    @Command({"domain":"Order"})
+    @namespace("com.zto.gsd.order.command")
+    record CheckRangeCmd {
+        // 待校验的订单行
+        CreateOrderLineCmd orderLine;
+    }
+
+    @Command({"domain":"Order"})
+    @namespace("com.zto.gsd.order.command")
+    record PreparePayCmd {
+        // 订单行号
+        string orderLineCode;
+        // 科目类型
+        string subjectType;
+        // 支付方式
+        string payMethod;
+    }
+
+    @CommandHandler({"template":"DOMAIN_SERVICE_Command", "desc":"创建订单"})
+    Order createOrder(CreateOrderCmd cmd);
+    @CommandHandler({"template":"DOMAIN_SERVICE_Command", "desc":"更新订单"})
+    Order updateOrder(UpdateOrderCmd cmd);
+    @CommandHandler({"template":"DOMAIN_SERVICE_Command", "desc":"取消订单"})
+    boolean cancelOrder(CancelOrderCmd cmd);
+    @CommandHandler({"template":"DOMAIN_SERVICE_Command", "desc":"新增订单行"})
+    Order addOrderLine(CreateOrderLineCmd cmd);
+    @CommandHandler({"template":"DOMAIN_SERVICE_Command", "desc":"更新订单行"})
+    Order updateOrderLine(UpdateOrderLineCmd cmd);
+    @CommandHandler({"template":"DOMAIN_SERVICE_Command", "desc":"取消订单行"})
+    boolean cancelOrderLine(CancelOrderLineCmd cmd);
+    @CommandHandler({"template":"DOMAIN_SERVICE_Command", "desc":"履约订单"})
+    boolean fulfillOrder(FulfillOrderCmd cmd);
+    @CommandHandler({"template":"DOMAIN_SERVICE_Command", "desc":"支付通知"})
+    boolean notifyPayment(NotifyPaymentCmd cmd);
+    @CommandHandler({"template":"DOMAIN_SERVICE_Command", "desc":"检查范围"})
+    boolean checkRange(CheckRangeCmd cmd);
+    @CommandHandler({"template":"DOMAIN_SERVICE_Command", "desc":"准备支付"})
+    boolean preparePay(PreparePayCmd cmd);
+}
+
+---
+@namespace("com.zto.gsd.order.service")
+@ApplicationService({"domain":"Order"})
+protocol OrderQryService {
+    @Query({"domain":"Order"})
+    @namespace("com.zto.gsd.order.query")
+    record PageOrderQry {
+        // 订单类型
+        int orderType;
+        // 开始时间（毫秒）
+        long gmtBegin;
+        // 结束时间（毫秒）
+        long gmtEnd;
+    }
+    @Query({"domain":"Order"})
+    @namespace("com.zto.gsd.order.query")
+    record FindOrderQry {
+        // 订单ID/编码
+        string id;
+    }
+    @Query({"domain":"Order"})
+    @namespace("com.zto.gsd.order.query")
+    record CountOrderQry {
+        // 订单类型列表
+        array<int> typeList;
+        // 开始时间（毫秒）
+        long gmtBegin;
+        // 结束时间（毫秒）
+        long gmtEnd;
+    }
+    @Query({"domain":"Order"})
+    @namespace("com.zto.gsd.order.query")
+    record GetTraceQry {
+        // 订单行号
+        string orderLineCode;
+        // 物流运单号
+        string logisticsBillCode;
+    }
+    @Query({"domain":"Order"})
+    @namespace("com.zto.gsd.order.query")
+    record PageOrderLineQry {
+        // 类型
+        int type;
+        // 开始时间（毫秒）
+        long gmtBegin;
+        // 结束时间（毫秒）
+        long gmtEnd;
+    }
+    @Query({"domain":"Order"})
+    @namespace("com.zto.gsd.order.query")
+    record FindOrderLineQry {
+        // 订单行号
+        string orderLineCode;
+    }
+    @Query({"domain":"Order"})
+    @namespace("com.zto.gsd.order.query")
+    record CheckLineQry {
+        // 订单行号
+        string lineCode;
+        // 物流品牌编码
+        string logisticsBrandCode;
+        // 产品编码
+        string productCode;
+        // 订单类型
+        int orderType;
+        // 预约开始时间（毫秒）
+        long appointBegin;
+        // 预约结束时间（毫秒）
+        long appointEnd;
+        // 发件人
+        CustomerAddress sender;
+        // 收件人
+        CustomerAddress receiver;
+        // 货物信息
+        Cargo cargo;
+        // 推广码
+        string promotionCode;
+        // 预估运费（分）
+        long estimateFee;
+    }
+
+    @QueryHandler({"desc":"分页查询订单"})
+    Pagination pageOrder(PageOrderQry qry);
+    @QueryHandler({"desc":"查询订单"})
+    Order findOrder(FindOrderQry qry);
+    @QueryHandler({"desc":"统计订单数量"})
+    long countOrder(CountOrderQry qry);
+    @QueryHandler({"desc":"查询物流轨迹"})
+    array<Tracking> getTrace(GetTraceQry qry);
+    @QueryHandler({"desc":"分页查询订单行"})
+    Pagination pageOrderLine(PageOrderLineQry qry);
+    @QueryHandler({"desc":"查询订单行"})
+    OrderLine findOrderLine(FindOrderLineQry qry);
+    @QueryHandler({"desc":"校验订单行"})
+    boolean checkLine(CheckLineQry qry);
+}
+
+---
+@namespace("com.zto.gsd.order.service")
+@ApplicationService({"domain":"Order"})
+protocol OrderAppService
+    @DomainEvent({"domain":"Order"})
+    @namespace("com.zto.gsd.order.event")
+    record OrderFulfillEvt {
+        // 物流公司品牌
+        string logisticsBrandCode;
+        // 事件标记
+        string tag;
+        // 事件数据
+        string json;
+    }
+
+    @CommandHandler({"desc":"创建订单并发起支付"})
+    Payment createOrder(CreateOrderCmd cmd);
+    @QueryHandler({"desc":"解析订单Excel"})
+    ExcelOrderModel parseOrderExcel(string dfsFileName);
+    @CommandHandler({"desc":"取消订单行"})
+    void cancelOrderLine(CancelOrderLineCmd cmd);
+    @EventHandler({"desc":"订单履约事件处理"})
+    void handleFulfillEvt(OrderFulfillEvt evt);
+    void fillFreight(string tenantCode, string orderLineCode);
+    void returnFreight(string tenantCode, string orderLineCode);
+    @EventHandler({"desc":"订单支付事件处理"})
+    void handlePaymentFinished(PaymentFinishedEvt evt);
+}

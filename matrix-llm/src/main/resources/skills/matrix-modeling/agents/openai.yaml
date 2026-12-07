@@ -1,0 +1,13 @@
+display_name: "DDD 领域建模"
+short_description: "将设计文档转换为带注解的 AVDL 领域模型"
+default_prompt: "使用 matrix-modeling 为 [领域名称] 创建领域模型"
+description: |
+  将设计文档转换为带注解扩展的 AVDL 领域模型。
+  
+  **支持：**
+  - 聚合根、实体、值对象定义
+  - 领域服务、应用服务定义
+  - 命令、查询、事件定义
+  - 业务能力定义（BizCapacityApi）
+  
+  **触发词：** "create domain model", "generate AVDL", "define business capacity"

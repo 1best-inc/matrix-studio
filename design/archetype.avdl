@@ -1,0 +1,70 @@
+@namespace("io.matrix.devops.domain")
+protocol ArchetypeDomain {
+	enum ActionType {
+		GENERATE_CODE, GENERATE_META, VALIDATE, TRANSFORM
+	}
+
+	enum TargetType {
+		JAVA_DOMAIN_OBJECT, IDL_DOMAIN_OBJECT, JAVA_DTO, DATABASE_SCHEMA
+	}
+
+	@DomainObject({"domain": "Archetype", "type": "VALUE_OBJECT"})
+	record Collector {
+		string name;
+		string type;
+		string label;
+		string description;
+	}
+
+	@DomainObject({"domain": "Archetype", "type": "VALUE_OBJECT"})
+	record Action {
+		string name;
+        string displayName;
+		string description;
+		string templateRef;
+		ActionType actionType;
+		TargetType target;
+		array<Collector> collectors;
+	}
+
+	@DomainObject({"domain": "Archetype", "type": "VALUE_OBJECT"})
+	record Layer {
+		string name;
+		string description;
+        string module;
+		array<string> types;
+	}
+
+	@DomainObject({"domain": "Archetype", "type": "VALUE_OBJECT"})
+	record FileType {
+		string type;
+		string description;
+		string templateRef;
+		string pkgTemplate;
+	}
+
+	@DomainObject({"domain": "Archetype", "type": "VALUE_OBJECT"})
+	record Template {
+		string name;
+		string description;
+		string content;
+		string language = "java";
+	}
+
+	@DomainObject({"domain": "Archetype", "type": "AGGREGATE_ROOT"})
+	record Archetype {
+		@DomainId({"desc": "架构编码"})
+		string archetypeCode;
+		string tenantCode;
+		string name;
+		string description;
+        string projectRoot;
+		string version = "1.0.0";
+		string author;
+		array<Action> actions;
+        array<FileType> types;
+		array<Layer> layers;
+		map<Template> templates;
+		map<string> extra;
+	}
+}

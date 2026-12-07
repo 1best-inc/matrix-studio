@@ -1,0 +1,17 @@
+ask_user_question=io.matrix.llm.tools.AskUserQuestionTool
+brief=io.matrix.llm.tools.BriefTool
+bash=io.matrix.llm.tools.shell.BashTool
+edit_file=io.matrix.llm.tools.file.FileEditTool
+read_file=io.matrix.llm.tools.file.FileReadTool
+write_file=io.matrix.llm.tools.file.FileWriteTool
+glob=io.matrix.llm.tools.GlobTool
+grep=io.matrix.llm.tools.GrepTool
+task_create=io.matrix.llm.tools.task.TaskCreateTool
+task_list=io.matrix.llm.tools.task.TaskListTool
+task_get=io.matrix.llm.tools.task.TaskGetTool
+task_update=io.matrix.llm.tools.task.TaskUpdateTool
+todo_write=io.matrix.llm.tools.TodoWriteTool
+web_fetch=io.matrix.llm.tools.web.WebFetchTool
+web_search=io.matrix.llm.tools.web.WebSearchTool
+enter_worktree=io.matrix.llm.tools.git.EnterWorktreeTool
+exit_worktree=io.matrix.llm.tools.git.ExitWorktreeTool

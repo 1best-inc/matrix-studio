@@ -1,0 +1,11 @@
+{
+  "name": "ultimate-claude-gui-bridge",
+  "version": "1.0.0",
+  "description": "Node.js bridge for Claude Agent SDK and GitHub Copilot SDK",
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.2",
+    "@github/copilot": "^1.0.0",
+    "@github/copilot-sdk": "^1.0.0"
+  }
+}

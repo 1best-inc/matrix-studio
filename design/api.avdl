@@ -1,0 +1,26 @@
+@namespace("io.matrix.devops.domain")
+protocol ApiTypes {
+
+	enum ApiKind {
+		MUTATION,
+		QUERY,
+		SUBSCRIPTION,
+		UNKNOWN
+	}
+
+	// Api聚合根
+	@DomainObject({"domain": "Api", "type" : "AGGREGATE_ROOT"})
+	record Api {
+		string tenantCode;
+		string appCode;
+		@DomainId({"desc": "Api编码"})
+		string apiCode;
+		ApiKind kind;
+		string name;
+		string description;
+		string path;
+		string lang;
+		string text;
+		map<string> extra;
+	}
+}

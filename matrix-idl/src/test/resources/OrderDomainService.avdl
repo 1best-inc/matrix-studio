@@ -1,0 +1,39 @@
+@namespace("com.example.order.service")
+@DomainService({"domain":"Order"})
+protocol OrderDomainService {
+  import idl "Order.avdl";
+
+  // Command定义
+  @Command({"domain":"Order"})
+  record CreateOrderCmd {
+    string customerId;
+    array<OrderItem> items;
+    string totalAmount;
+  }
+
+  @Command({"domain":"Order"})
+  record CancelOrderCmd {
+    string orderId;
+    string reason;
+  }
+
+  @Command({"domain":"Order"})
+  record CompleteOrderCmd {
+    string orderId;
+    @Timestamp({"desc":"完成时间"})
+    long completedAt;
+  }
+
+  // 领域服务方法
+  @CommandHandler({"desc":"处理创建订单命令"})
+  Order createOrder(CreateOrderCmd command);
+
+  @CommandHandler({"desc":"处理取消订单命令"})
+  void cancelOrder(CancelOrderCmd command);
+
+  @CommandHandler({"desc":"处理完成订单命令"})
+  void completeOrder(CompleteOrderCmd command);
+
+  @Transition({"desc":"确认订单状态转换"})
+  void confirmOrder(string orderId);
+}

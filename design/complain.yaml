@@ -1,0 +1,102 @@
+namespace: complain
+engine: graphql
+configs:
+  - key: pageComplain
+    description: 分页查询投诉记录
+    text: |     
+      query pageComplain($input: PageComplainQry!) {
+      pageComplain(input: $input) { 
+        total 
+        page 
+        size 
+        data { 
+          thirdId 
+          billCode
+          orderCode
+          compensationFlag
+          complaintType
+          complaintTypeDesc
+          complaintSubTypeDesc
+          collabTaskList {
+           collabNo
+           collabScene
+           collabSceneName
+           collabGuideDesc
+          }
+          submitTime
+          workOrderStatus
+          progressName
+          labelSourceName
+        } 
+      } 
+      }
+
+  - key: getComplainDetail
+    description: 查询投诉明细
+    text: |      
+     query getComplainDetail($input: GetComplainDetailQry!) {
+      getComplainDetail(input: $input) { 
+        thirdId
+        billCode
+        orderCode
+        content
+        complaintType
+        complaintTypeDesc
+        workOrderStatus
+        progressName
+        progressCode
+        submitTime
+        firstComplaintTypeDesc
+        secondComplaintTypeDesc
+        complainSecondNodeList {
+          secondLevelNodeCode
+          secondLevelNodeName
+          content
+          variable
+          collabNos
+          gmtCreate
+          mobileList
+        }
+        collabTaskList {
+          collabNo
+          collabScene
+          collabSceneName
+          collabGuideDesc
+          billCode
+          bizType
+        }
+        isAllowRemind
+        allowOperate
+        handleProgress {
+          handleProgressCode
+          handleProgressDesc
+        }
+        fileList {
+          fileUrl
+          fileType
+          fileName
+        }
+        replyMobile
+        replyName
+        replyWay
+        mobile
+        customerName
+        labelSourceName
+        workOrderSourceCode
+        compensationFlag
+      }
+      }
+
+  - key: remindWorkOrder
+    description: 工单催件
+    text: |     
+      mutation remindWorkOrder($input: RemindWorkOrderCmd!) {
+      remindWorkOrder(input: $input)
+      }
+
+  - key: readComplainProgress
+    description: 已读工单进度
+    text: |      
+      mutation readComplainProgress($input: ReadBillComplainProgressCmd!) {
+      readComplainProgress(input: $input)
+      }

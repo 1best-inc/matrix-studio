@@ -1,0 +1,32 @@
+@namespace("io.matrix.devops.domain")
+protocol AssetTypes {
+
+	@DomainObject({"domain": "Asset", "type" : "ENTITY_OBJECT"})
+	record AssetUsing {
+		string tenantCode;
+		@DomainId({"desc": "唯一编码"})
+		string usingCode;
+		string ownerType;
+		string ownerCode;
+		string assetCode;
+		string path;
+		int sort;
+		map<string> extra;
+	}
+
+	// 资产聚合根
+	@DomainObject({"domain": "Asset", "type" : "AGGREGATE_ROOT"})
+	record Asset {
+		string tenantCode;
+		@DomainId({"desc": "资产编码"})
+		string assetCode;
+		string kind;
+		string name;
+		string description;
+		int version;
+		string lang;
+		string text;
+		string author;
+		map<string> extra;
+	}
+}

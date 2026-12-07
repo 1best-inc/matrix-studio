@@ -1,0 +1,62 @@
+@namespace("io.matrix.devops.domain")
+protocol TypeTypes {
+
+	// 类型
+	enum ObjectKind {
+		QUERY,
+		MUTATION,
+		SUBSCRIPTION,
+		FRAGMENT,
+		TYPE,
+		INTERFACE,
+		UNION,
+		ENUM,
+		SCALAR,
+		INPUT,
+		DIRECTIVE
+	}
+
+	// 字段
+	@DomainObject({"domain": "Type", "type" : "ENTITY_OBJECT"})
+	record Field {
+		string tenantCode;
+		string appCode;
+		string typeCode;
+		@DomainId({"desc": "字段编码"})
+		string fieldCode;
+		string name;
+		string type;
+		string description;
+		map<string> extra;
+	}
+
+	@DomainObject({"domain": "Type", "type" : "ENTITY_OBJECT"})
+	record Fetcher {
+		string tenantCode;
+		string appCode;
+		string typeCode;
+		string fieldCode;
+		@DomainId({"desc": "字段编码"})
+		string fetcherCode;
+		string type;
+		map<string> extra;
+	}
+
+	// 类型聚合根
+	@DomainObject({"domain": "Type", "type" : "AGGREGATE_ROOT"})
+	record Type {
+		string tenantCode;
+		string appCode;
+		@DomainId({"desc": "类型编码"})
+		string typeCode;
+		ObjectKind kind;
+		string name;
+		string description;
+		string qname;
+		string lang;
+		string text;
+		array<Field> fields;
+		array<Fetcher> fetchers;
+		map<string> extra;
+	}
+}

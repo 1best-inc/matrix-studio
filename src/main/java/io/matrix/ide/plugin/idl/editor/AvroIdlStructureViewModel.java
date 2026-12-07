@@ -1,0 +1,53 @@
+package io.matrix.ide.plugin.idl.editor;
+
+import com.intellij.ide.structureView.StructureViewModel;
+import com.intellij.ide.structureView.StructureViewModelBase;
+import com.intellij.ide.structureView.StructureViewTreeElement;
+import com.intellij.ide.util.treeView.smartTree.Sorter;
+import com.intellij.openapi.editor.Editor;
+import com.intellij.psi.PsiElement;
+import com.intellij.psi.PsiFile;
+import io.matrix.ide.plugin.avro.psi.*;
+import io.matrix.ide.plugin.idl.psi.AvroIdlFile;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+public class AvroIdlStructureViewModel extends StructureViewModelBase
+		implements StructureViewModel.ElementInfoProvider {
+
+	public AvroIdlStructureViewModel(@NotNull PsiFile psiFile, @Nullable Editor editor) {
+		super(psiFile, editor, new AvroIdlStructureViewElement(psiFile));
+	}
+
+	public @NotNull Sorter[] getSorters() {
+		return new Sorter[]{Sorter.ALPHA_SORTER};
+	}
+
+
+	@Override
+	public boolean isAlwaysShowsPlus(StructureViewTreeElement element) {
+		return false;
+	}
+
+	@Override
+	public boolean isAlwaysLeaf(StructureViewTreeElement element) {
+		return false;
+	}
+
+	@Override
+	protected @NotNull Class<?>[] getSuitableClasses() {
+		return new Class<?>[]{
+				AvroIdlFile.class,
+				AvroIdlNamedSchemaDeclaration.class, AvroIdlVariableDeclarator.class, AvroIdlEnumConstant.class,
+				AvroIdlProtocolDeclaration.class, AvroIdlMessageDeclaration.class
+		};
+	}
+
+	@Override
+	protected boolean isSuitable(PsiElement element) {
+		if (super.isSuitable(element)) {
+			return element.getParent() instanceof AvroIdlFieldDeclaration;
+		}
+		return false;
+	}
+}
