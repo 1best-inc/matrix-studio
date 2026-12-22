@@ -20,6 +20,8 @@
 
 如果你在做一个类似的建模插件或 DSL 工具，希望这些代码能给你一些参考。
 
+项目归档后，团队把精力放在了同一套 DDD 理念的产品化上：私有化 DevOps 平台 [**脉冲 TechOps（Pulse）**](https://www.1best-inc.com/product/pulse/)。
+
 ## 它能做什么
 
 - **IDL 编辑**：`.avdl`（Avro IDL 扩展）语法的编辑支持，基于 ANTLR 定义 `Mdl` / `Idl` 语法
@@ -55,6 +57,9 @@
 ## 相关项目
 
 - **Matrix Framework**：配套的后端 DDD/CQS 轻量框架，介绍与文档见 [一佳技术官网](https://www.1best-inc.com/)。
+- **脉冲 TechOps（Pulse）**：同一套 DDD/CQS 理念落地的私有化 DevOps 平台——把「需求 → 版本 → 应用 → 部署 → 测试 → 发布 → 验证」串成一条链路，外加中间件申请/审批/自动搭建与 DORA 度量；一条命令即可自举装到自己的服务器，数据不出自己的域。
+  - 产品介绍：<https://www.1best-inc.com/product/pulse/>
+  - 申请试用（90 天试用 License）：<https://www.1best-inc.com/>
 
 ## 第三方代码声明
 
