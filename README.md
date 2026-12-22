@@ -2,7 +2,7 @@
 
 > IntelliJ 平台的 DDD 低代码建模插件 —— 用 ASN（Matrix Schema Notation）描述领域模型，生成符合 DDD/CQS 分层的工程代码。
 
-> 开源地址：<https://gitee.com/ibest-inc/matrix-studio>
+> 开源地址：<https://github.com/1best-inc/matrix-studio> ｜ Gitee 镜像：<https://gitee.com/ibest-inc/matrix-studio>
 
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![Platform](https://img.shields.io/badge/IntelliJ%20IDEA-2025.3+-blue)
